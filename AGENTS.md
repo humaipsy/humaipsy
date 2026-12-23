@@ -324,9 +324,13 @@ un-gated while in progress; a maintainer can still run the workflow by hand with
 never on `dev`. `release.yml` also calls this same workflow as its gate, so a tag is
 only cut over a tree that passes it.
 
-The trigger lives under `push.branches: [main]`; if you need to check a PR before
-merge, use the workflow's manual dispatch instead of re-adding `pull_request` (the
-point is that intermediate PR pushes do not start a nine-job matrix).
+The trigger lives under `push.branches: [main]`. Pushes to a PR branch never start
+the matrix. If you need the gate on a PR before merge, add the **`run-ci` label**:
+the `pull_request: [labeled]` event runs the same three-OS matrix on the PR head, and
+because it is a `pull_request` event the results belong to the PR's status rollup and
+can satisfy branch protection. A `workflow_dispatch` run works for a branch but does
+not attach its checks to the PR. The job-level `if` ignores labels other than
+`run-ci`.
 
 `--workspace` is load-bearing here — a plain `cargo check`/`test`/`clippy` invoked
 from inside a single member's directory (`humaipsy/` or `crates/humaipsy-core/`) only

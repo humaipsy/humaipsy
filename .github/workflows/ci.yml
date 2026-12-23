@@ -8,6 +8,13 @@ on:
   # `workflow_dispatch` lets a maintainer check a branch by hand.
   push:
     branches: [main]
+  # Opt-in pre-merge check: adding the `run-ci` label runs the matrix on the
+  # PR head. `pull_request` is what attaches the checks to the PR's status
+  # rollup (a workflow_dispatch run does not satisfy required checks); pushes
+  # to the PR branch still do not trigger CI.
+  pull_request:
+    branches: [main]
+    types: [labeled]
   # Called by release.yml as its gate, so a tag is only ever cut over a tree
   # that passed exactly what a push to main passes — not a second copy of the steps.
   workflow_call:
@@ -15,6 +22,7 @@ on:
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci'
     # The macOS leg uses the standard Intel image (`macos-15-intel`). The
     # arm64 `macos-latest` pool is capacity-constrained (jobs queue and are
     # cancelled without a runner), while the Intel image is a standard runner
