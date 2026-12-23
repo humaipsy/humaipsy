@@ -1,6 +1,6 @@
-<h1 align="center">HumaiPsy</h1>
+# HumaiPsy
 
-<p align="center">
+<p>
   <a href="https://www.rust-lang.org"><img alt="Rust" src="https://img.shields.io/badge/Rust-000000?style=flat&logo=rust&logoColor=white"></a>
   <a href="https://osf.io/85vgm/overview"><img alt="OSF" src="https://img.shields.io/badge/OSF-osf.io%2F85vgm-blue"></a>
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/License-AGPLv3-blue.svg"></a>
@@ -9,7 +9,9 @@
   <a href="https://humaipsy.github.io/humaipsy/"><img alt="Website" src="https://img.shields.io/badge/Website-humaipsy.github.io%2Fhumaipsy-blue"></a>
 </p>
 
-🤖 HumaiPsy 🤖 application for running Scientific Human-AI-agent Interaction experimentation for Experimental Psychology, Cognitive Sciences and HCI research. 
+OSS application for running Scientific Human-AI interaction experiments.
+
+Focus on Experimental Psychology, Cognitive Sciences and HCI research. 
 
 <p align="center">
   <table width="80%">
