@@ -39,8 +39,9 @@ For how the app is put together (process model, module layout, storage formats, 
 - [humaipsy-web](./crates/humaipsy-web/)
 - [humaipsy-core](./crates/humaipsy-core/)
 
-The desktop interface is built on [vn-core](https://github.com/vecnode/vn-core) v0.5.9
-(`vn-shell` and `vn-ui`): the shared top bar, left rail, palette, fonts and widgets.
+The desktop interface uses [vn-core](https://github.com/vecnode/vn-core) v0.5.9's
+`vn-ui` design kit for the palette, fonts, icons and widgets. The top bar and
+collapsible left rail are drawn by HumaiPsy in `humaipsy/src/ui/shell.rs`.
 
 
 ## Dependencies

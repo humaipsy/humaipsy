@@ -2,8 +2,8 @@
 
 The durable visual system for `docs/`, which [pages.yml](.github/workflows/pages.yml)
 publishes to the project's GitHub Pages site. This document is about the *website*
-only; the desktop application draws its interface through the shared vn-core
-`vn-shell`/`vn-ui` crates (`humaipsy/src/ui/shell.rs`), and the two are deliberately
+only; the desktop application draws its interface with the vn-core `vn-ui` kit
+(`humaipsy/src/ui/shell.rs`), and the two are deliberately
 not the same system.
 
 ## What the surface is

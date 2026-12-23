@@ -15,6 +15,13 @@ pub enum GlobalChatMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThemePreference {
+    Light,
+    Dark,
+    System,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MainPanelTab {
     Overview,
     Design,
@@ -47,6 +54,8 @@ pub struct HumaiPsy {
     pub(crate) active_tab: MainPanelTab,
     /// Global Overview chat mode selector.
     pub(crate) chat_mode: GlobalChatMode,
+    /// The vn-ui palette choice, edited from Settings (not the top bar).
+    pub(crate) theme: ThemePreference,
     /// Live status the local read-only web dashboard (`humaipsy-web`) serves.
     /// The dashboard's chat transcript comes straight from the SQLite Store
     /// (same one the desktop app writes to) rather than through this field —
@@ -115,6 +124,7 @@ impl HumaiPsy {
             conversation_graph_running: Arc::new(AtomicBool::new(false)),
             active_tab: MainPanelTab::Overview,
             chat_mode: GlobalChatMode::Enabled,
+            theme: ThemePreference::Dark,
         }
     }
 

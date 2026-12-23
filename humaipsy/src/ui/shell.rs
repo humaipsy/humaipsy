@@ -1,24 +1,23 @@
-//! The application's side of the shared `vn-shell` chrome.
+//! The application's own chrome, drawn with the shared `vn-ui` design kit.
 //!
-//! `vn-shell` draws the window chrome: the top bar, the left rail, the page
-//! keyboard shortcuts and the palette. All this module supplies is what is
-//! genuinely HumaiPsy's: its name and accent, and the three pages that make up
-//! the rail. The pages themselves keep rendering through the existing
-//! `overview_chat` and `settings_panel` code; this module only changes where
-//! they sit.
+//! `vn-ui` supplies the palette, type, icons and widgets. The top bar and the
+//! collapsible left rail are HumaiPsy's own (modelled on `vn-shell`'s chrome,
+//! but with HumaiPsy's logo, its Lock button, a rail toggle, and no theme chip
+//! in the bar — the theme picker lives on the Settings page). The page bodies
+//! keep rendering through the existing `overview_chat` and `settings_panel`
+//! code; this module only changes where they sit.
 
-use vn_shell::meta::AppMeta;
-use vn_shell::screen::Screen;
-use vn_ui::icons::Icon;
-use vn_ui::theme::{Accent, Brand, Geometry, Mark};
+use eframe::egui::{self, Align, Align2, Layout, RichText, Sense, Ui, Vec2};
+use vn_ui::Screen;
+use vn_ui::icons::{self, Icon};
+use vn_ui::theme::{self, Accent, Brand, Geometry, Mark};
 
-use crate::app_model::MainPanelTab;
+use crate::app_model::{MainPanelTab, ThemePreference};
 
-/// HumaiPsy's identity in the shared shell.
+/// HumaiPsy's identity inside the vn-ui theme.
 ///
-/// The accent follows the blue half of the product mark. Everything else (the
-/// palette, the type, the spacing, the rail and the top bar) comes from
-/// `vn-core`, so an upstream change reaches this window without a diff here.
+/// Only the accent and geometry are used now: the crystal `Mark` is a vn-core
+/// brand mark and the top bar draws the HumaiPsy application logo instead.
 pub(crate) const BRAND: Brand = Brand {
     name: "HumaiPsy",
     tagline: "Human–AI interaction experiments",
@@ -27,14 +26,27 @@ pub(crate) const BRAND: Brand = Brand {
     geometry: Geometry::SPACIOUS,
 };
 
-pub(crate) const META: AppMeta = AppMeta {
-    brand: BRAND,
-    app_id: "humaipsy",
-    version: env!("CARGO_PKG_VERSION"),
-};
+pub(crate) const TOP_BAR_HEIGHT: f32 = 58.0;
+pub(crate) const RAIL_WIDTH: f32 = 264.0;
+pub(crate) const CONTENT_MARGIN: f32 = 20.0;
 
-/// The three pages of the rail, in the order they are shown (and in the order
-/// `Ctrl/Cmd+1..3` selects them).
+const TOP_BAR_LOGO_PNG: &[u8] = include_bytes!("../../assets/icon_window_bar.png");
+
+/// Decode the bundled HumaiPsy application tile once, into an egui texture.
+pub(crate) fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
+    let decoded = image::load_from_memory(TOP_BAR_LOGO_PNG)
+        .expect("the bundled HumaiPsy top-bar logo must decode");
+    let rgba = decoded.to_rgba8();
+    let size = [rgba.width() as usize, rgba.height() as usize];
+    let colour_image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+    ctx.load_texture(
+        "humaipsy-top-bar-logo",
+        colour_image,
+        egui::TextureOptions::LINEAR,
+    )
+}
+
+/// The three pages of the rail, in the order shown (and `Ctrl/Cmd+1..3`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Page {
     Overview,
@@ -78,9 +90,7 @@ impl Screen for Page {
     }
 
     /// The pages draw their own headings and own the full window height (the
-    /// chat transcript is its own scroll area), exactly as they did before they
-    /// moved under the rail. The shell therefore adds no second heading and no
-    /// second scroll area around them.
+    /// chat transcript is its own scroll area), as they did under vn-shell.
     fn shows_header(self) -> bool {
         false
     }
@@ -110,6 +120,232 @@ impl From<MainPanelTab> for Page {
     }
 }
 
+/// Resolve Light / Dark / System to the `vn-ui` dark flag for this frame.
+pub(crate) fn effective_dark(preference: ThemePreference, ctx: &egui::Context) -> bool {
+    match preference {
+        ThemePreference::Light => false,
+        ThemePreference::Dark => true,
+        ThemePreference::System => ctx
+            .system_theme()
+            .is_none_or(|system| system == egui::Theme::Dark),
+    }
+}
+
+/// `Ctrl/Cmd+1..3` selects the same pages the rail shows, as vn-shell did.
+pub(crate) fn keyboard_page(ctx: &egui::Context) -> Option<Page> {
+    let index = ctx.input(|input| {
+        if !input.modifiers.command {
+            return None;
+        }
+        [egui::Key::Num1, egui::Key::Num2, egui::Key::Num3]
+            .iter()
+            .position(|key| input.key_pressed(*key))
+    });
+    index.and_then(|index| Page::ALL.get(index).copied())
+}
+
+/// The top bar: HumaiPsy logo, the Lock chip and the rail toggle on the right.
+///
+/// The toggle is a plain chip next to Lock: `<<` hides the rail and `>>` brings
+/// it back. The top bar always stays, and the theme switch is not here — it is
+/// on the Settings page.
+pub(crate) fn top_bar(
+    ui: &mut Ui,
+    logo: &egui::TextureHandle,
+    rail_visible: &mut bool,
+    lock_clicked: &mut bool,
+    air_gap_enabled: bool,
+    allow_local_ollama: bool,
+    busy: bool,
+) {
+    let palette = theme::palette(ui.ctx());
+    egui::Panel::top("humaipsy-top-bar")
+        .exact_size(TOP_BAR_HEIGHT)
+        .frame(
+            egui::Frame::new()
+                .fill(palette.surface)
+                .inner_margin(egui::Margin::symmetric(18, 8)),
+        )
+        .show(ui, |ui| {
+            ui.horizontal_centered(|ui| {
+                let logo_size = Vec2::splat(32.0);
+                ui.add(
+                    egui::Image::new(egui::load::SizedTexture::new(logo.id(), logo_size))
+                        .fit_to_exact_size(logo_size),
+                );
+                ui.add_space(9.0);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    ui.label(
+                        RichText::new(BRAND.name)
+                            .size(15.0)
+                            .family(vn_ui::fonts::semibold())
+                            .color(palette.text),
+                    );
+                    ui.label(
+                        RichText::new(BRAND.tagline)
+                            .size(10.5)
+                            .color(palette.text_3),
+                    );
+                });
+
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if vn_ui::widgets::chip(ui, false, "Lock").clicked() {
+                        *lock_clicked = true;
+                    }
+                    ui.add_space(8.0);
+                    let label = if *rail_visible { "<<" } else { ">>" };
+                    let toggle = vn_ui::widgets::chip(ui, false, label);
+                    if toggle.clicked() {
+                        *rail_visible = !*rail_visible;
+                    }
+                    toggle.on_hover_text(if *rail_visible {
+                        "Hide the navigation rail"
+                    } else {
+                        "Show the navigation rail"
+                    });
+
+                    if busy {
+                        ui.add_space(8.0);
+                        ui.spinner();
+                    }
+                    if air_gap_enabled {
+                        ui.add_space(8.0);
+                        let badge = if allow_local_ollama {
+                            "Air-gap: outbound HTTP disabled"
+                        } else {
+                            "Air-gap: outbound HTTP + Ollama disabled"
+                        };
+                        ui.label(
+                            RichText::new(badge)
+                                .size(theme::CAPTION)
+                                .color(palette.warn),
+                        );
+                    }
+                });
+            });
+        });
+}
+
+/// The left rail: the three pages on top and the pinned privacy foot.
+///
+/// It is only drawn while `rail_visible` is true; hiding it leaves the top bar
+/// and gives the page the full window width.
+pub(crate) fn rail(ui: &mut Ui, active: &mut MainPanelTab) {
+    let palette = theme::palette(ui.ctx());
+    egui::Panel::left("humaipsy-rail")
+        .resizable(false)
+        .exact_size(RAIL_WIDTH)
+        .frame(
+            egui::Frame::new()
+                .fill(palette.surface)
+                .inner_margin(egui::Margin::ZERO),
+        )
+        .show(ui, |ui| {
+            egui::Panel::bottom("humaipsy-rail-foot")
+                .exact_size(64.0)
+                .frame(
+                    egui::Frame::new()
+                        .fill(palette.surface)
+                        .inner_margin(egui::Margin::symmetric(18, 12)),
+                )
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        icons::inline(ui, Icon::Lock, 13.0, palette.ok);
+                        ui.label(
+                            RichText::new("Data stays on this computer")
+                                .size(theme::CAPTION)
+                                .color(palette.text_3),
+                        );
+                    });
+                    ui.add_space(2.0);
+                    ui.label(
+                        RichText::new(format!(
+                            "v{} \u{00B7} local only, no telemetry",
+                            env!("CARGO_PKG_VERSION")
+                        ))
+                        .size(theme::CAPTION)
+                        .color(palette.text_4),
+                    );
+                });
+
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.add_space(4.0);
+                    for &page in Page::ALL {
+                        let selected = MainPanelTab::from(page) == *active;
+                        if nav_row(ui, page, selected) {
+                            *active = page.into();
+                        }
+                    }
+                });
+        });
+}
+
+/// One rail row, with the same painted/accessible treatment as vn-shell's rail.
+fn nav_row(ui: &mut Ui, page: Page, selected: bool) -> bool {
+    let palette = theme::palette(ui.ctx());
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), 32.0), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, true, selected, page.label())
+    });
+    let activated = response.clicked()
+        || (response.has_focus()
+            && ui.input(|input| {
+                input.key_pressed(egui::Key::Enter) || input.key_pressed(egui::Key::Space)
+            }));
+    if selected {
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::ZERO, palette.accent_bg);
+        ui.painter().rect_filled(
+            egui::Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())),
+            egui::CornerRadius::ZERO,
+            palette.accent,
+        );
+    } else if response.hovered() {
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::ZERO, palette.surface_2);
+    }
+    let colour = if selected {
+        palette.accent
+    } else {
+        palette.text_2
+    };
+    icons::draw(
+        ui.painter(),
+        egui::Rect::from_min_size(
+            egui::pos2(rect.left() + 18.0, rect.center().y - 7.5),
+            Vec2::splat(15.0),
+        ),
+        if selected {
+            palette.accent
+        } else {
+            palette.text_4
+        },
+        page.icon(),
+    );
+    ui.painter().text(
+        egui::pos2(rect.left() + 43.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        page.label(),
+        egui::FontId::proportional(13.0),
+        colour,
+    );
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect,
+            egui::CornerRadius::ZERO,
+            egui::Stroke::new(2.0, palette.accent),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let _ = response.on_hover_text(page.subtitle());
+    activated
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,10 +365,7 @@ mod tests {
 
     #[test]
     fn every_page_maps_to_the_existing_tab_state() {
-        assert_eq!(
-            MainPanelTab::from(*Page::ALL.first().unwrap()),
-            MainPanelTab::Overview
-        );
+        assert_eq!(MainPanelTab::from(Page::ALL[0]), MainPanelTab::Overview);
         assert_eq!(MainPanelTab::from(Page::Design), MainPanelTab::Design);
         assert_eq!(MainPanelTab::from(Page::Settings), MainPanelTab::Settings);
         assert_eq!(Page::from(MainPanelTab::Overview), Page::Overview);

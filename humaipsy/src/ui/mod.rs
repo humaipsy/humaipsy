@@ -58,10 +58,10 @@ fn prepare_shell(
 	emoji_fallback_installed: &mut bool,
 ) {
 	if !*theme_installed {
-		// `vn_shell::launch::install` installs the vn-core brand and its fonts and
-		// applies the suite palette. The shell applies the palette again every frame
-		// its light/dark preference changes.
-		vn_shell::launch::install(ctx, &shell::META, true);
+		// Install the vn-ui typefaces and the HumaiPsy brand. The palette is applied
+		// below from the Settings theme preference.
+		vn_ui::fonts::install(ctx);
+		vn_ui::theme::install(ctx, shell::BRAND);
 		*theme_installed = true;
 		return;
 	}
@@ -119,9 +119,11 @@ pub struct HumaiPsyApp {
 	vault: MasterVault,
 	humaipsy: HumaiPsy,
 	ui_state: HumaiPsyUiState,
-	chrome: vn_shell::Chrome,
 	theme_installed: bool,
 	emoji_fallback_installed: bool,
+	last_applied_dark: Option<bool>,
+	rail_visible: bool,
+	logo_texture: Option<egui::TextureHandle>,
 }
 
 impl HumaiPsyApp {
@@ -130,13 +132,11 @@ impl HumaiPsyApp {
 			vault: MasterVault::new(),
 			humaipsy: HumaiPsy::new(rt_handle),
 			ui_state: HumaiPsyUiState::default(),
-			chrome: vn_shell::Chrome::new(
-				shell::META,
-				shell::Page::Overview,
-				&vn_shell::prefs::WindowPrefs::default(),
-			),
 			theme_installed: false,
 			emoji_fallback_installed: false,
+			last_applied_dark: None,
+			rail_visible: true,
+			logo_texture: None,
 		}
 	}
 }
@@ -149,6 +149,16 @@ impl eframe::App for HumaiPsyApp {
 			&mut self.theme_installed,
 			&mut self.emoji_fallback_installed,
 		);
+
+		let dark = shell::effective_dark(self.humaipsy.theme, &ctx);
+		if self.last_applied_dark != Some(dark) {
+			vn_ui::theme::apply(&ctx, dark);
+			self.last_applied_dark = Some(dark);
+		}
+		vn_ui::theme::refresh_window_theme(&ctx);
+		if self.logo_texture.is_none() {
+			self.logo_texture = Some(shell::logo_texture(&ctx));
+		}
 
 		// The web dashboard (humaipsy-web) mirrors this flag on every request and
 		// withholds content while locked — the vault itself lives here on
@@ -170,56 +180,44 @@ impl eframe::App for HumaiPsyApp {
 
 		refresh_ollama_models_on_startup(&self.humaipsy, &mut self.ui_state, &ctx);
 
-		// The shared chrome's top bar carries the two things the old tab row did:
-		// the air-gap policy notice and the Lock button. `Cell` lets the `Fn`
-		// status closure report a click without borrowing the whole app.
-		let lock_clicked = std::cell::Cell::new(false);
-		let lock_signal = lock_clicked.clone();
+		if let Some(page) = shell::keyboard_page(&ctx) {
+			self.humaipsy.active_tab = page.into();
+		}
+
+		// The top bar carries the air-gap notice, the Lock button and the rail
+		// toggle. The theme switch is on Settings, not here.
+		let mut lock_clicked = false;
 		let air_gap_enabled = self.humaipsy.air_gap_enabled;
 		let allow_local_ollama = self.humaipsy.allow_local_ollama;
 		let busy = self
 			.humaipsy
 			.conversation_graph_running
 			.load(std::sync::atomic::Ordering::Relaxed);
-		let status = move |ui: &mut egui::Ui| {
-			let palette = vn_ui::theme::palette(ui.ctx());
-			if air_gap_enabled {
-				let badge = if allow_local_ollama {
-					"Air-gap: outbound HTTP disabled"
-				} else {
-					"Air-gap: outbound HTTP + Ollama disabled"
-				};
-				ui.label(
-					egui::RichText::new(badge)
-						.size(vn_ui::theme::CAPTION)
-						.color(palette.warn),
-				);
-				ui.add_space(8.0);
-			}
-			if vn_ui::widgets::chip(ui, false, "Lock").clicked() {
-				lock_signal.set(true);
-			}
-		};
-		let view: vn_shell::View<'_, shell::Page> = vn_shell::View {
-			status: Some(&status),
-			busy,
-			..Default::default()
-		};
-
-		let output = self.chrome.show(ui, &view, &mut |ui, page| {
-			self.humaipsy.active_tab = page.into();
-			self.humaipsy.render_main_panel(ui, &mut self.ui_state);
-			Vec::<()>::new()
-		});
-		for event in output.events {
-			match event {
-				vn_shell::ShellEvent::SetScreen(page) => {
-					self.humaipsy.active_tab = page.into();
-				}
-				vn_shell::ShellEvent::SetDark(_) | vn_shell::ShellEvent::DismissNotice => {}
-			}
+		if let Some(logo) = self.logo_texture.as_ref() {
+			shell::top_bar(
+				ui,
+				logo,
+				&mut self.rail_visible,
+				&mut lock_clicked,
+				air_gap_enabled,
+				allow_local_ollama,
+				busy,
+			);
 		}
-		if lock_clicked.get() {
+		if self.rail_visible {
+			shell::rail(ui, &mut self.humaipsy.active_tab);
+		}
+		let palette = vn_ui::theme::palette(&ctx);
+		egui::CentralPanel::default()
+			.frame(
+				egui::Frame::new()
+					.fill(palette.bg)
+					.inner_margin(egui::Margin::symmetric(shell::CONTENT_MARGIN as i8, 16)),
+			)
+			.show(ui, |ui| {
+				self.humaipsy.render_main_panel(ui, &mut self.ui_state);
+			});
+		if lock_clicked {
 			self.vault.lock();
 		}
 	}

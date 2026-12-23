@@ -15,23 +15,21 @@ humaipsy-web = { path = "../crates/humaipsy-web" }
 
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland", "x11"] }
 egui = "0.37"
-# The suite's shared interface: `vn-shell` paints the top bar, the left rail and
-# the page chrome, and `vn-ui` supplies the palette, type, icons and widgets.
+# The suite's shared interface kit: the palette, type, icons and widgets.
 # Pinned to a release tag, never a branch (vn-core's downstream rule).
-vn-shell = { git = "https://github.com/vecnode/vn-core", tag = "v0.5.9", package = "vn-shell" }
+# The top bar and rail are drawn in `ui/shell.rs` so HumaiPsy keeps its own
+# logo and controls (theme picker in Settings, collapsible rail).
 vn-ui = { git = "https://github.com/vecnode/vn-core", tag = "v0.5.9", package = "vn-ui" }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
 anyhow = "1.0"
 serde_json = "1.0"
 secrecy = "0.10"
 time = { version = "0.3", features = ["formatting", "parsing"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
 windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }
-
-[target.'cfg(not(windows))'.dependencies]
-image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.build-dependencies]
 ico = "0.4"

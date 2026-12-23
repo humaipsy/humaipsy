@@ -13,7 +13,8 @@
   humaipsy/src/ui remains the software.
 
   Pages:   index.html?page=overview|design|settings
-  Theme:   index.html?theme=dark|light (or click the chip in the top bar)
+  Theme:   index.html?theme=dark|light (or use the Theme section on Settings)
+  Rail:    index.html?rail=hidden (or click the << / >> chip next to Lock)
   Capture: add capture=1 to pin the page for a headless screenshot.
 
   The palette, geometry and type follow vn-core v0.5.9's vn-ui theme. The
@@ -175,6 +176,7 @@ button { cursor: default; }
   flex-direction: column;
   background: var(--surface);
 }
+html[data-rail="hidden"] .rail { display: none; }
 .rail-nav { flex: 1; min-height: 0; padding-top: 2px; overflow: hidden; }
 .nav-item {
   position: relative;
@@ -300,9 +302,9 @@ select.field {
   min-height: 28px;
   margin-top: 6px;
   padding: 5px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-2);
   border-radius: 2px;
-  background: var(--scroll);
+  background: var(--surface-3);
   color: var(--text);
   font-size: 13.5px;
 }
@@ -455,15 +457,15 @@ html.capture *:focus { outline: none !important; }
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <img class="brand-tile" src="assets/vn-tile.png" alt="">
+      <img class="brand-tile" src="assets/humaipsy-logo.png" alt="HumaiPsy">
       <div class="brand-text">
         <div class="brand-name">HumaiPsy</div>
         <div class="brand-tagline">Human–AI interaction experiments</div>
       </div>
     </div>
     <div class="top-actions">
+      <button class="chip" id="rail-toggle" type="button" aria-label="Hide the navigation rail" title="Hide the navigation rail">&lt;&lt;</button>
       <button class="chip" id="lock" type="button">Lock</button>
-      <button class="chip" id="theme-toggle" type="button" aria-label="Switch colour theme">light</button>
     </div>
   </header>
 
@@ -784,9 +786,17 @@ html.capture *:focus { outline: none !important; }
         <div class="settings-note">Shows the current chat transcript and experiment status.</div>
 
         <hr class="hr">
-        <div class="strong-accent page-heading">Appearance</div>
+        <div class="strong-accent page-heading">Theme</div>
         <hr class="hr">
-        <div class="settings-note">The vn-core light / dark switch lives in the top bar. The colour, type and spacing come from the shared vn-ui theme.</div>
+        <div class="settings-row" style="margin:8px 0">
+          <span class="label">Theme:</span>
+          <div class="segment" role="group" aria-label="Theme">
+            <button class="btn" type="button" data-theme-option="light">Light</button>
+            <button class="btn is-on" type="button" data-theme-option="dark">Dark</button>
+            <button class="btn" type="button" data-theme-option="system">System</button>
+          </div>
+        </div>
+        <div class="settings-note">System follows the operating system's light / dark setting. The palettes, type and spacing come from the shared vn-ui theme.</div>
       </section>
     </main>
   </div>
@@ -808,21 +818,48 @@ html.capture *:focus { outline: none !important; }
     });
   }
 
-  function setTheme(theme) {
-    root.dataset.theme = theme === 'light' ? 'light' : 'dark';
-    document.getElementById('theme-toggle').textContent = theme === 'light' ? 'dark' : 'light';
+  var themeChoice = params.get('theme') || root.dataset.theme || 'dark';
+  var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme(choice) {
+    themeChoice = choice === 'light' || choice === 'dark' || choice === 'system' ? choice : 'dark';
+    var applied = themeChoice === 'system'
+      ? (systemDark && systemDark.matches ? 'dark' : 'light')
+      : themeChoice;
+    root.dataset.theme = applied;
+    document.querySelectorAll('[data-theme-option]').forEach(function (button) {
+      button.classList.toggle('is-on', button.getAttribute('data-theme-option') === themeChoice);
+    });
+  }
+
+  function setRail(visible) {
+    root.dataset.rail = visible ? 'shown' : 'hidden';
+    var toggle = document.getElementById('rail-toggle');
+    toggle.textContent = visible ? '<<' : '>>';
+    var label = visible ? 'Hide the navigation rail' : 'Show the navigation rail';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
   }
 
   setPage(params.get('page') || root.dataset.page || 'overview');
-  setTheme(params.get('theme') || root.dataset.theme || 'dark');
+  applyTheme(themeChoice);
+  setRail(params.get('rail') !== 'hidden');
   if (params.get('capture') === '1') { root.classList.add('capture'); }
 
   document.querySelectorAll('[data-page-target]').forEach(function (button) {
     button.addEventListener('click', function () { setPage(button.getAttribute('data-page-target')); });
   });
-  document.getElementById('theme-toggle').addEventListener('click', function () {
-    setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  document.getElementById('rail-toggle').addEventListener('click', function () {
+    setRail(root.dataset.rail === 'hidden');
   });
+  document.querySelectorAll('[data-theme-option]').forEach(function (button) {
+    button.addEventListener('click', function () { applyTheme(button.getAttribute('data-theme-option')); });
+  });
+  if (systemDark && systemDark.addEventListener) {
+    systemDark.addEventListener('change', function () {
+      if (themeChoice === 'system') { applyTheme('system'); }
+    });
+  }
 
   /* The Chat Input Enabled/Disabled selector behaves like the selectable values
      the app draws in the same row. */

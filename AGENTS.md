@@ -88,8 +88,8 @@ humaipsy/                      # the UI binary — depends on humaipsy-core and 
     ui/                                        # egui panels: settings, design, overview chat, vault unlock UI
       mod.rs                                    # HumaiPsyApp (eframe::App::ui) + HumaiPsyUiState
                                        #   (OllamaUiState + OverviewChatUiState)
-      shell.rs                                  # HumaiPsy's vn-core Brand + the three Screen rail entries
-                                       #   (theme, top bar and rail come from the pinned vn-shell/vn-ui crates)
+      shell.rs                                  # HumaiPsy's own top bar (logo, Lock, << rail toggle) and
+                                       #   collapsible rail, drawn with the pinned vn-ui kit; Brand + Screen entries
       overview_chat/                             # experiment engine UI + chat rendering (largest module,
                                        #   panel.rs is ~2k lines) — see "Known state-management debt" below
       vault_panel.rs                              # renders MasterVault; the only file that may import egui

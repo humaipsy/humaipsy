@@ -6,9 +6,9 @@ use crate::ui::HumaiPsyUiState;
 impl HumaiPsy {
     /// Draw the page selected by the shell rail.
     ///
-    /// The navigation chrome (the left rail, the top bar, the theme switch and
-    /// the Lock button) now belongs to `vn-shell`; this function only draws the
-    /// page itself, so each tab's existing controls and behaviour are unchanged.
+    /// The navigation chrome (the top bar and the collapsible left rail) lives
+    /// in `ui/shell.rs`; this function only draws the page itself, so each
+    /// tab's existing controls and behaviour are unchanged.
     pub(crate) fn render_main_panel(&mut self, ui: &mut egui::Ui, ui_state: &mut HumaiPsyUiState) {
         match self.active_tab {
             MainPanelTab::Overview => {

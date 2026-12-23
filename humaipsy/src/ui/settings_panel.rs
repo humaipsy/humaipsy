@@ -1,4 +1,4 @@
-use crate::app_model::HumaiPsy;
+use crate::app_model::{HumaiPsy, ThemePreference};
 use humaipsy_core::sync_ext::MutexExt;
 use crate::ui::HumaiPsyUiState;
 use eframe::egui;
@@ -258,12 +258,18 @@ impl HumaiPsy {
             ui.separator();
             ui.add_space(6.0);
 
-            ui.label(egui::RichText::new("Appearance").strong().size(16.0));
+            ui.label(egui::RichText::new("Theme").strong().size(16.0));
             ui.separator();
+            ui.horizontal(|ui| {
+                ui.label("Theme:");
+                ui.selectable_value(&mut self.theme, ThemePreference::Light, "Light");
+                ui.selectable_value(&mut self.theme, ThemePreference::Dark, "Dark");
+                ui.selectable_value(&mut self.theme, ThemePreference::System, "System");
+            });
             ui.label(
                 egui::RichText::new(
-                    "The vn-core light / dark switch lives in the top bar. \
-                     The colour, type and spacing come from the shared vn-ui theme.",
+                    "System follows the operating system's light / dark setting. \
+                     The palettes, type and spacing come from the shared vn-ui theme.",
                 )
                 .small()
                 .weak(),

@@ -142,7 +142,7 @@ humaipsy/                  UI binary — depends on humaipsy-core and humaipsy-w
                               OverviewChatUiState
       shell.rs                            HumaiPsy's vn-core Brand and the three Screen
                               entries (Overview / Design / Settings) for the left rail
-      panel_render.rs                       Renders the page selected by the vn-shell rail
+      panel_render.rs                       Renders the page selected by the HumaiPsy rail
       settings_panel.rs                       Ollama host/model selection, fast connection
                               ping + separate inference test, CSV recording toggle/output
                               dir, dashboard URL, appearance note
@@ -331,20 +331,21 @@ creation time (no-op on Windows, where per-user profile ACLs already isolate the
 
 ## UI shell
 
-Built on `eframe`/`egui` 0.37 with the glow backend. The chrome comes from
-[vn-core](https://github.com/vecnode/vn-core) v0.5.9, pinned by git tag in
-`humaipsy/Cargo.toml`: `vn-shell` draws the top bar (brand, theme chip, status) and
-the left rail, and `vn-ui` supplies the palette, typography, icons and widgets.
-`humaipsy/src/ui/shell.rs` is the application side — its `Brand` (Azure accent)
-and the three `Screen` entries. Light/dark follows the vn-ui chip in the top bar
-and both palettes come from upstream. A bundled monochrome Unicode emoji font
+Built on `eframe`/`egui` 0.37 with the glow backend. The interface kit is
+[vn-core](https://github.com/vecnode/vn-core) v0.5.9 `vn-ui`, pinned by git tag in
+`humaipsy/Cargo.toml`: it supplies the palette, typography, icons and widgets.
+`humaipsy/src/ui/shell.rs` draws HumaiPsy's own top bar and collapsible left rail
+with that kit: the top bar shows the HumaiPsy logo, the Lock chip and a `<<`/`>>`
+chip that hides the rail while keeping the top bar. The three `Screen` entries are
+there too. The theme is chosen on Settings — Light, Dark or System — and drives
+`Theme::apply` with the upstream palettes. A bundled monochrome Unicode emoji font
 (`assets/NotoEmoji-Regular.ttf`, `include_bytes!`) is installed as a fallback in
 both font families at startup so Ollama responses containing emoji render
 identically on Windows, Linux, and macOS without depending on OS-installed fonts
 (egui's rasterizer only supports single-color glyphs, so emoji render tinted
 monochrome, not full-color — a renderer limitation, not a bug).
 
-Three pages in the vn-shell left rail (`ui::shell::Page`, mirrored into
+Three pages in the HumaiPsy left rail (`ui::shell::Page`, mirrored into
 `app_model::MainPanelTab`):
 - **Overview** — the live chat/experiment room. The sidebar (timer, participant ID,
   room management) and the message thread are two panes with a user-draggable
@@ -352,7 +353,7 @@ Three pages in the vn-shell left rail (`ui::shell::Page`, mirrored into
 - **Design** — experiment design fields (name, participant ID, topic, condition
   count, trials-per-condition, trial duration) that feed `ExperimentDesignSnapshot`.
 - **Settings** — Ollama host/model configuration and connectivity test, CSV recording
-  toggle and output directory, the web dashboard URL, appearance note.
+  toggle and output directory, the web dashboard URL, theme picker (Light / Dark / System).
 
 The README's three pictures are not hand-captured: `scripts/readme-images.mjs`
 renders them from the self-contained HTML mockup in `mockups/humaipsy/`, which

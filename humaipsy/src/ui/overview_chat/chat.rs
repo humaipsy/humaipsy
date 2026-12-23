@@ -274,9 +274,12 @@ impl ChatExample {
 
     fn render_full_width_value_row(ui: &mut Ui, value: &str, width: f32) {
         let height = ui.spacing().interact_size.y;
+        // The vn-ui surface tokens, not the grey `inactive.bg_fill`: the timer
+        // and participant values should read as data, like the form fields.
+        let palette = vn_ui::theme::palette(ui.ctx());
         egui::Frame::new()
-            .fill(ui.visuals().widgets.inactive.bg_fill)
-            .stroke(ui.visuals().widgets.inactive.bg_stroke)
+            .fill(palette.surface_3)
+            .stroke(egui::Stroke::new(1.0, palette.border_2))
             .inner_margin(egui::Margin::symmetric(8, 1))
             .show(ui, |ui| {
                 ui.set_height(height);
@@ -285,7 +288,12 @@ impl ChatExample {
                 ui.with_layout(
                     egui::Layout::left_to_right(egui::Align::Center),
                     |ui| {
-                        ui.label(egui::RichText::new(value).size(14.0).strong());
+                        ui.label(
+                            egui::RichText::new(value)
+                                .size(14.0)
+                                .strong()
+                                .color(palette.text),
+                        );
                     },
                 );
             });
