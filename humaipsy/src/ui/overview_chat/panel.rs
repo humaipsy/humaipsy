@@ -1438,11 +1438,10 @@ pub(crate) fn render_experiment_modals(ctx: &egui::Context, state: &mut Overview
 
 /// Render one chat message, interpreting inline `**bold**` Markdown.
 ///
-/// egui's bundled proportional font has a single weight (Ubuntu-Light), and the
-/// Catppuccin theme maps `strong_text_color` to the ordinary text colour, so
-/// `RichText::strong()` would show no visible emphasis at all. Bold runs are
-/// therefore painted twice with a subpixel offset, which thickens only those
-/// glyphs; everything else is left for `Label` to wrap as usual.
+/// The message body is drawn in the regular proportional face, so a bold run is
+/// painted twice with a subpixel offset: that thickens only those glyphs while
+/// everything else is left for `Label` to wrap as usual. The two layouts are
+/// identical, which lets the pass overlay exactly on the plain text.
 fn chat_message_label(ui: &mut egui::Ui, content: &str) {
     if !content.contains("**") {
         ui.add(egui::Label::new(content).wrap());

@@ -9,14 +9,6 @@ use std::sync::Arc;
 use tokio::runtime::Handle;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatppuccinTheme {
-    Latte,
-    Frappe,
-    Macchiato,
-    Mocha,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GlobalChatMode {
     Enabled,
     Disabled,
@@ -55,8 +47,6 @@ pub struct HumaiPsy {
     pub(crate) active_tab: MainPanelTab,
     /// Global Overview chat mode selector.
     pub(crate) chat_mode: GlobalChatMode,
-    /// Global UI theme for catppuccin egui shell.
-    pub(crate) catppuccin_theme: CatppuccinTheme,
     /// Live status the local read-only web dashboard (`humaipsy-web`) serves.
     /// The dashboard's chat transcript comes straight from the SQLite Store
     /// (same one the desktop app writes to) rather than through this field —
@@ -125,7 +115,6 @@ impl HumaiPsy {
             conversation_graph_running: Arc::new(AtomicBool::new(false)),
             active_tab: MainPanelTab::Overview,
             chat_mode: GlobalChatMode::Enabled,
-            catppuccin_theme: CatppuccinTheme::Latte,
         }
     }
 

@@ -1,4 +1,4 @@
-use crate::app_model::{CatppuccinTheme, HumaiPsy};
+use crate::app_model::HumaiPsy;
 use humaipsy_core::sync_ext::MutexExt;
 use crate::ui::HumaiPsyUiState;
 use eframe::egui;
@@ -258,40 +258,16 @@ impl HumaiPsy {
             ui.separator();
             ui.add_space(6.0);
 
-            ui.label(egui::RichText::new("Theme").strong().size(16.0));
+            ui.label(egui::RichText::new("Appearance").strong().size(16.0));
             ui.separator();
-            ui.horizontal(|ui| {
-                ui.label("Catppuccin Theme:");
-                egui::ComboBox::from_id_salt("catppuccin_theme_selector")
-                    .selected_text(match self.catppuccin_theme {
-                        CatppuccinTheme::Latte => "Latte",
-                        CatppuccinTheme::Frappe => "Frappe",
-                        CatppuccinTheme::Macchiato => "Macchiato",
-                        CatppuccinTheme::Mocha => "Mocha",
-                    })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Latte,
-                            "Latte",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Frappe,
-                            "Frappe",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Macchiato,
-                            "Macchiato",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Mocha,
-                            "Mocha",
-                        );
-                    });
-            });
+            ui.label(
+                egui::RichText::new(
+                    "The vn-core light / dark switch lives in the top bar. \
+                     The colour, type and spacing come from the shared vn-ui theme.",
+                )
+                .small()
+                .weak(),
+            );
         });
     }
 }

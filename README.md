@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://www.rust-lang.org"><img alt="Rust" src="https://img.shields.io/badge/Rust-000000?style=flat&logo=rust&logoColor=white"></a>
-  <a href="https://github.com/emilk/egui"><img alt="egui 0.37" src="https://img.shields.io/badge/egui-0.37-blue"></a>
+  <a href="https://osf.io/85vgm/overview"><img alt="OSF" src="https://img.shields.io/badge/OSF-osf.io%2F85vgm-blue"></a>
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/License-AGPLv3-blue.svg"></a>
   <a href="https://github.com/humaipsy/humaipsy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/humaipsy/humaipsy/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Platform: Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue">
@@ -14,11 +14,11 @@
 <p align="center">
   <table width="80%">
     <tr>
-      <td width="50%"><img src="./assets/img1.png" alt="HumaiPsy panel 1" width="100%"></td>
-      <td width="50%">
-        <img src="./assets/img2.png" alt="HumaiPsy panel 2" width="100%"><br>
-        <img src="./assets/img3.png" alt="HumaiPsy panel 3" width="100%">
-      </td>
+      <td colspan="2"><img src="./assets/img1.png" alt="HumaiPsy Overview: the vn-core left rail, a running experiment timer, room list and chat transcript" width="100%"></td>
+    </tr>
+    <tr>
+      <td width="50%"><img src="./assets/img2.png" alt="HumaiPsy Design: experiment fields, the three-column design panel and the agent prompts" width="100%"></td>
+      <td width="50%"><img src="./assets/img3.png" alt="HumaiPsy Settings: Ollama host, model and connection tests, experiment recording, the web dashboard and appearance" width="100%"></td>
     </tr>
   </table>
 </p>
@@ -31,6 +31,16 @@ Features:
 - Every trial is recorded to CSV, a mirrored JSONL audit-trail ledger, and a local SQLite chat log
 
 For how the app is put together (process model, module layout, storage formats, known limitations, and what's planned next) see [ARCHITECTURE.md](ARCHITECTURE.md). For contributor rules (build/run/test commands, cross-platform gotchas, release process) see [AGENTS.md](AGENTS.md). For what's actually protected (and what isn't) if you're handling real participant data, see [SECURITY.md](SECURITY.md).
+
+
+## Components
+
+- [humaipsy](./humaipsy/)
+- [humaipsy-web](./crates/humaipsy-web/)
+- [humaipsy-core](./crates/humaipsy-core/)
+
+The desktop interface is built on [vn-core](https://github.com/vecnode/vn-core) v0.5.9
+(`vn-shell` and `vn-ui`): the shared top bar, left rail, palette, fonts and widgets.
 
 
 ## Dependencies
@@ -48,17 +58,9 @@ For how the app is put together (process model, module layout, storage formats, 
   required by the default `x86_64-pc-windows-msvc` Rust target
 - **macOS**: Xcode Command Line Tools (`xcode-select --install`) for the system linker/toolchain
 
-## Components
-
-- [humaipsy](./humaipsy/)
-- [humaipsy-web](./crates/humaipsy-web/)
-- [humaipsy-core](./crates/humaipsy-core/)
 
 ## Development
 
-<details>
-<summary>Linux</summary>
-<br>
 
 ```sh
 cd humaipsy
@@ -69,39 +71,10 @@ cargo test --workspace                                  # tests, all three crate
 cargo clippy --workspace --all-targets -- -D warnings   # the CI gate
 ```
 
-</details>
-
-
-<details>
-<summary>Windows</summary>
-<br>
-
-```sh
-cd humaipsy
-
-cargo run --release                                     # run the app
-cargo build --release                                   # binary → target\release\humaipsy.exe
-cargo test --workspace                                  # tests, all three crates
-cargo clippy --workspace --all-targets -- -D warnings   # the CI gate
-```
-
-</details>
-
-
-<details>
-<summary>MacOS</summary>
-<br>
-
-```sh
-cd humaipsy
-
-cargo run --release                                     # run the app
-cargo build --release                                   # binary → target/release/humaipsy
-cargo test --workspace                                  # tests, all three crates
-cargo clippy --workspace --all-targets -- -D warnings   # the CI gate
-```
-
-</details>
+The three screenshots above are rendered from the self-contained HTML mockup in
+[`mockups/humaipsy/`](mockups/humaipsy/). After an interface change, regenerate
+all three with `node scripts/readme-images.mjs` (needs Node 18+ and Chrome/Edge;
+pass `--theme light` for the light palette).
 
 
 ## Citation
@@ -122,8 +95,6 @@ cargo clippy --workspace --all-targets -- -D warnings   # the CI gate
 ```
 
 </details>
-
-[![OSF](https://img.shields.io/badge/OSF-osf.io%2F85vgm-blue)](https://osf.io/85vgm/overview)
 
 
 ## License
