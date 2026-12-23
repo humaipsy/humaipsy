@@ -9,7 +9,7 @@ use tokio::runtime::Handle;
 mod panel_render;
 mod settings_panel;
 mod overview_chat;
-mod theme;
+mod shell;
 mod vault_panel;
 
 pub(crate) struct OllamaUiState {
@@ -54,15 +54,21 @@ const EMOJI_FONT_BYTES: &[u8] = include_bytes!("../../assets/NotoEmoji-Regular.t
 
 fn prepare_shell(
 	ctx: &egui::Context,
-	selected_theme: crate::app_model::CatppuccinTheme,
-	last_applied_theme: &mut Option<crate::app_model::CatppuccinTheme>,
-	custom_fonts_installed: &mut bool,
+	theme_installed: &mut bool,
+	emoji_fallback_installed: &mut bool,
 ) {
-	if *last_applied_theme != Some(selected_theme) {
-		theme::apply(ctx, selected_theme);
-		*last_applied_theme = Some(selected_theme);
+	if !*theme_installed {
+		// Install the vn-ui typefaces and the HumaiPsy brand. The palette is applied
+		// below from the Settings theme preference.
+		vn_ui::fonts::install(ctx);
+		vn_ui::theme::install(ctx, shell::BRAND);
+		*theme_installed = true;
+		return;
 	}
-	if !*custom_fonts_installed {
+	if !*emoji_fallback_installed {
+		// The vn-ui fonts take effect on the pass after `set_fonts`. On this later
+		// pass the active definitions are the vn-ui ones; add Noto Emoji behind each
+		// family so an emoji in an Ollama reply still renders as its pictograph.
 		let mut fonts = ctx.fonts(|f| f.definitions().clone());
 
 		let emoji_font_name = "emoji-fallback".to_string();
@@ -70,14 +76,17 @@ fn prepare_shell(
 			emoji_font_name.clone(),
 			egui::FontData::from_static(EMOJI_FONT_BYTES).into(),
 		);
-		if let Some(proportional) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
-			proportional.push(emoji_font_name.clone());
-		}
-		if let Some(monospace) = fonts.families.get_mut(&egui::FontFamily::Monospace) {
-			monospace.push(emoji_font_name);
+		for family in [
+			egui::FontFamily::Proportional,
+			egui::FontFamily::Monospace,
+			vn_ui::fonts::semibold(),
+		] {
+			if let Some(family) = fonts.families.get_mut(&family) {
+				family.push(emoji_font_name.clone());
+			}
 		}
 		ctx.set_fonts(fonts);
-		*custom_fonts_installed = true;
+		*emoji_fallback_installed = true;
 	}
 }
 
@@ -110,8 +119,11 @@ pub struct HumaiPsyApp {
 	vault: MasterVault,
 	humaipsy: HumaiPsy,
 	ui_state: HumaiPsyUiState,
-	last_applied_theme: Option<crate::app_model::CatppuccinTheme>,
-	custom_fonts_installed: bool,
+	theme_installed: bool,
+	emoji_fallback_installed: bool,
+	last_applied_dark: Option<bool>,
+	rail_visible: bool,
+	logo_texture: Option<egui::TextureHandle>,
 }
 
 impl HumaiPsyApp {
@@ -120,8 +132,11 @@ impl HumaiPsyApp {
 			vault: MasterVault::new(),
 			humaipsy: HumaiPsy::new(rt_handle),
 			ui_state: HumaiPsyUiState::default(),
-			last_applied_theme: None,
-			custom_fonts_installed: false,
+			theme_installed: false,
+			emoji_fallback_installed: false,
+			last_applied_dark: None,
+			rail_visible: true,
+			logo_texture: None,
 		}
 	}
 }
@@ -131,10 +146,20 @@ impl eframe::App for HumaiPsyApp {
 		let ctx = ui.ctx().clone();
 		prepare_shell(
 			&ctx,
-			self.humaipsy.catppuccin_theme,
-			&mut self.last_applied_theme,
-			&mut self.custom_fonts_installed,
+			&mut self.theme_installed,
+			&mut self.emoji_fallback_installed,
 		);
+
+		let dark = shell::effective_dark(self.humaipsy.theme, &ctx);
+		if self.last_applied_dark != Some(dark) {
+			vn_ui::theme::apply(&ctx, dark);
+			shell::align_widget_fills(&ctx);
+			self.last_applied_dark = Some(dark);
+		}
+		vn_ui::theme::refresh_window_theme(&ctx);
+		if self.logo_texture.is_none() {
+			self.logo_texture = Some(shell::logo_texture(&ctx));
+		}
 
 		// The web dashboard (humaipsy-web) mirrors this flag on every request and
 		// withholds content while locked — the vault itself lives here on
@@ -155,14 +180,47 @@ impl eframe::App for HumaiPsyApp {
 		}
 
 		refresh_ollama_models_on_startup(&self.humaipsy, &mut self.ui_state, &ctx);
-		egui::CentralPanel::default().show(ui, |ui| {
-			ui.vertical(|ui| {
-				ui.set_min_height(ui.available_height());
-				if self.humaipsy.render_main_panel(ui, &mut self.ui_state) {
-					self.vault.lock();
-				}
+
+		if let Some(page) = shell::keyboard_page(&ctx) {
+			self.humaipsy.active_tab = page.into();
+		}
+
+		// The top bar carries the air-gap notice, the Lock button and the rail
+		// toggle. The theme switch is on Settings, not here.
+		let mut lock_clicked = false;
+		let air_gap_enabled = self.humaipsy.air_gap_enabled;
+		let allow_local_ollama = self.humaipsy.allow_local_ollama;
+		let busy = self
+			.humaipsy
+			.conversation_graph_running
+			.load(std::sync::atomic::Ordering::Relaxed);
+		if let Some(logo) = self.logo_texture.as_ref() {
+			shell::top_bar(
+				ui,
+				logo,
+				&mut self.rail_visible,
+				&mut lock_clicked,
+				air_gap_enabled,
+				allow_local_ollama,
+				busy,
+			);
+		}
+		if self.rail_visible {
+			shell::rail(ui, &mut self.humaipsy.active_tab);
+		}
+		let palette = vn_ui::theme::palette(&ctx);
+		egui::CentralPanel::default()
+			.frame(
+				egui::Frame::new()
+					.fill(palette.bg)
+					.inner_margin(egui::Margin::symmetric(shell::CONTENT_MARGIN as i8, 16)),
+			)
+			.show(ui, |ui| {
+				self.humaipsy.render_main_panel(ui, &mut self.ui_state);
 			});
-		});
+		if lock_clicked {
+			self.vault.lock();
+		}
 	}
 }
 
@@ -189,22 +247,32 @@ mod tests {
 	#[test]
 	fn bundled_emoji_font_covers_common_emoji_after_prepare_shell() {
 		let ctx = egui::Context::default();
-		let mut last_theme = None;
-		let mut installed = false;
+		let mut theme_installed = false;
+		let mut emoji_fallback_installed = false;
 
-		// `Context::set_fonts` (called inside `prepare_shell`) only queues the new
-		// font definitions; they're applied at the *next* pass's `begin_pass`. So
-		// this takes two passes: one to install the fonts, one to observe them.
+		// `Context::set_fonts` only queues the new definitions until the next pass,
+		// so the vn-ui fonts need one pass to land and the emoji fallback (added on
+		// top of the active definitions) needs one more to be observable.
 		let mut output = ctx.run_ui(Default::default(), |ui| {
 			prepare_shell(
 				ui.ctx(),
-				crate::app_model::CatppuccinTheme::Latte,
-				&mut last_theme,
-				&mut installed,
+				&mut theme_installed,
+				&mut emoji_fallback_installed,
 			);
 		});
 		output.textures_delta.clear();
-		assert!(installed);
+		assert!(theme_installed);
+		assert!(!emoji_fallback_installed);
+
+		let mut output = ctx.run_ui(Default::default(), |ui| {
+			prepare_shell(
+				ui.ctx(),
+				&mut theme_installed,
+				&mut emoji_fallback_installed,
+			);
+		});
+		output.textures_delta.clear();
+		assert!(emoji_fallback_installed);
 
 		let mut has_emoji = false;
 		let mut output = ctx.run_ui(Default::default(), |ui| {

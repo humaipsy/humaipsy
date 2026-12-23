@@ -21,7 +21,11 @@ fn main() -> eframe::Result<()> {
     });
 
     let viewport = window_icon::configure_viewport(
-        eframe::egui::ViewportBuilder::default().with_inner_size([1080.0, 800.0]),
+        // The navigation rail takes 264 points, so the suite's roomier start size
+        // keeps the chat and design columns at the width they had before it.
+        eframe::egui::ViewportBuilder::default()
+            .with_inner_size([1400.0, 900.0])
+            .with_min_inner_size([980.0, 740.0]),
     );
 
     let options = eframe::NativeOptions {

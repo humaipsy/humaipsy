@@ -1,33 +1,37 @@
 name: CI
 
 on:
-  # Only a pull request whose BASE branch is `main` runs the gate.
-  #
-  # `dev` is the integration branch: work lands there through pull requests or
-  # direct pushes with no CI run, and the single `dev` -> `main` pull request is
-  # where the three-OS gate actually decides whether a tree may ship. That is a
-  # deliberate trade — `dev` breaks silently, and the cost is paid once at the
-  # merge instead of on every intermediate commit.
-  #
-  # `branches` under `pull_request` filters on the pull request's TARGET branch,
-  # not on the branch doing the pushing. So `dev` has to carry this same file for
-  # its own pull requests to be skipped — it does, and main keeps its own copy —
-  # and a feature branch merged into `dev` is covered by `dev`'s copy. Do not
-  # "simplify" this to `branches-ignore`: it is the same field with inverted
-  # meaning, and the next person reads it backwards.
+  # CI runs when a change lands on `main`, not on every push to a pull request.
+  # A PR is allowed to be red while it is being built: intermediate commits do
+  # not start the nine-job matrix, and the gate runs once the merged tree
+  # reaches main. `workflow_call` is what release.yml uses as its gate, and
+  # `workflow_dispatch` lets a maintainer check a branch by hand.
+  push:
+    branches: [main]
+  # Opt-in pre-merge check: adding the `run-ci` label runs the matrix on the
+  # PR head. `pull_request` is what attaches the checks to the PR's status
+  # rollup (a workflow_dispatch run does not satisfy required checks); pushes
+  # to the PR branch still do not trigger CI.
   pull_request:
     branches: [main]
-  # Called by release.yml as its gate, so a tag is only ever cut over a tree that
-  # passed exactly what a pull request passes — not a second copy of the same steps.
+    types: [labeled]
+  # Called by release.yml as its gate, so a tag is only ever cut over a tree
+  # that passed exactly what a push to main passes — not a second copy of the steps.
   workflow_call:
   workflow_dispatch:
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci'
+    # The macOS leg uses the standard Intel image (`macos-15-intel`). The
+    # arm64 `macos-latest` pool is capacity-constrained (jobs queue and are
+    # cancelled without a runner), while the Intel image is a standard runner
+    # and free for public repositories. An extra step below still
+    # cross-checks the aarch64 macOS target that release.yml ships.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-22.04, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     defaults:
@@ -64,6 +68,12 @@ jobs:
 
       - name: Install Rust toolchain
         run: rustup show
+
+      - name: Check macOS arm64 (cross-check)
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo check --workspace --all-targets --target aarch64-apple-darwin
 
       # --workspace is required: apps/humaipsy, crates/humaipsy-core, and
       # crates/humaipsy-web are three separate workspace members, and a plain

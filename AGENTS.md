@@ -88,8 +88,8 @@ humaipsy/                      # the UI binary — depends on humaipsy-core and 
     ui/                                        # egui panels: settings, design, overview chat, vault unlock UI
       mod.rs                                    # HumaiPsyApp (eframe::App::ui) + HumaiPsyUiState
                                        #   (OllamaUiState + OverviewChatUiState)
-      theme.rs                                  # Catppuccin palette + egui Visuals mapping
-                                       #   (local; catppuccin-egui stops at egui 0.33)
+      shell.rs                                  # HumaiPsy's own top bar (logo, Lock, << rail toggle) and
+                                       #   collapsible rail, drawn with the pinned vn-ui kit; Brand + Screen entries
       overview_chat/                             # experiment engine UI + chat rendering (largest module,
                                        #   panel.rs is ~2k lines) — see "Known state-management debt" below
       vault_panel.rs                              # renders MasterVault; the only file that may import egui
@@ -102,23 +102,29 @@ humaipsy/                      # the UI binary — depends on humaipsy-core and 
   vault/.master_hash                  # gitignored — local Argon2id hash file, created on first run
   metrics/                            # gitignored except structure — CSV/ledger exports + chat.sqlite land here
 scripts/run_app.sh / .bat           # `cargo clean && cargo run` — quick dev loop
-.github/workflows/ci.yml               # runs on a PR into main: check/test/clippy --workspace on Linux + Windows + macOS;
+.github/workflows/ci.yml               # runs on a push to main: check/test/clippy --workspace on Linux + Windows + macOS;
                                        #   also `workflow_call`, so a release reuses it as its gate
 .github/workflows/release.yml          # tag-triggered: one three-OS matrix build, then SHA256SUMS + publish
 .github/workflows/pages.yml            # publishes docs/ to GitHub Pages on a push to main that touches docs/
 ```
 
 `release.yml` is a single matrix workflow rather than one file per platform: a `v*` tag
-push runs the same `ci.yml` gate a pull request runs, creates a **draft** release, builds
+push runs the same `ci.yml` gate a push to main runs, creates a **draft** release, builds
 the three targets (`x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`,
 `aarch64-apple-darwin`), attaches one archive per target, publishes `SHA256SUMS.txt`
 computed from what was actually uploaded, and only then flips the draft public — a
 half-finished release can never be installed. Each archive is
 `humaipsy-<version>-<os>-<arch>.<ext>` (`<version>` is the tag with its leading `v`
 stripped, e.g. `v0.1.6` → `humaipsy-0.1.6-windows-x86_64.zip`). The macOS build runs on
-GitHub's `macos-latest` runner, which is Apple Silicon (arm64) — there is currently no
-Intel/x86_64 macOS build; add a matrix row (or a `lipo`-merged universal binary) if
-that's ever needed. The Linux row pins `ubuntu-22.04` deliberately: the glibc an archive
+GitHub's standard `macos-15-intel` runner and cross-compiles the
+`aarch64-apple-darwin` target, so the archive is still Apple Silicon (arm64). There is
+currently no Intel/x86_64 macOS build; add a matrix row (or a `lipo`-merged universal
+binary) if that's ever needed. The Intel runner is deliberate: the arm64
+`macos-latest` pool has been capacity-constrained, while `macos-15-intel` is a
+standard runner (free for public repositories) and is reliably assigned. The CI matrix
+uses the same runner and adds a `cargo check --target aarch64-apple-darwin` step to
+keep compile coverage of the release target. The Linux row pins `ubuntu-22.04`
+deliberately: the glibc an archive
 links against is the oldest machine that can run it.
 
 There is no separate staging step and no `dist/` folder to assemble. Everything the app
@@ -310,21 +316,21 @@ unwind + `catch_unwind` so the rest of the app keeps running; `panic = "abort"` 
 turn any single bad task panic into a full process crash.
 
 `.github/workflows/ci.yml` runs `cargo check`/`test`/`clippy -D warnings --workspace`
-on Linux, Windows, and macOS for a pull request into `main` — this is the gate that
-catches breakage before a merge, and therefore before a release tag is ever cut. Keep
-it green. It does not also run on every push to `main`: merges land through
-squash-merged PRs that already ran these checks against the same tree, so re-running
-on `main` would just be duplicate work, not extra coverage.
+on Linux, Windows, and macOS for a push to `main` — the gate runs after a change is
+merged, not on every push to a pull request. PRs into any branch (including `dev`) are
+un-gated while in progress; a maintainer can still run the workflow by hand with
+`workflow_dispatch`. Keep `main` green: `main` is the branch guaranteed checked, a
+`dev` or feature branch commit can be broken, and a release is still tagged on `main`,
+never on `dev`. `release.yml` also calls this same workflow as its gate, so a tag is
+only cut over a tree that passes it.
 
-It also does not run for a pull request into `dev`. `dev` is the integration branch:
-changes land there without waiting on a nine-job matrix, and the single
-`dev` -> `main` pull request is where the gate actually runs. Two consequences to
-keep in mind rather than discover — `main` is the only branch guaranteed green (a
-`dev` commit can be broken), and a release is still tagged on `main`, never on `dev`.
-The filter lives under `pull_request.branches`, which matches the *target* branch of
-a pull request rather than the branch pushing to it, which is why `dev` carries its
-own copy of `ci.yml`: change the trigger on `dev` first and let it reach `main`
-through the usual merge, or `dev`'s own pull requests start running the gate again.
+The trigger lives under `push.branches: [main]`. Pushes to a PR branch never start
+the matrix. If you need the gate on a PR before merge, add the **`run-ci` label**:
+the `pull_request: [labeled]` event runs the same three-OS matrix on the PR head, and
+because it is a `pull_request` event the results belong to the PR's status rollup and
+can satisfy branch protection. A `workflow_dispatch` run works for a branch but does
+not attach its checks to the PR. The job-level `if` ignores labels other than
+`run-ci`.
 
 `--workspace` is load-bearing here — a plain `cargo check`/`test`/`clippy` invoked
 from inside a single member's directory (`humaipsy/` or `crates/humaipsy-core/`) only

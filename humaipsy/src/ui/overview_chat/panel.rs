@@ -1438,11 +1438,10 @@ pub(crate) fn render_experiment_modals(ctx: &egui::Context, state: &mut Overview
 
 /// Render one chat message, interpreting inline `**bold**` Markdown.
 ///
-/// egui's bundled proportional font has a single weight (Ubuntu-Light), and the
-/// Catppuccin theme maps `strong_text_color` to the ordinary text colour, so
-/// `RichText::strong()` would show no visible emphasis at all. Bold runs are
-/// therefore painted twice with a subpixel offset, which thickens only those
-/// glyphs; everything else is left for `Label` to wrap as usual.
+/// The message body is drawn in the regular proportional face, so a bold run is
+/// painted twice with a subpixel offset: that thickens only those glyphs while
+/// everything else is left for `Label` to wrap as usual. The two layouts are
+/// identical, which lets the pass overlay exactly on the plain text.
 fn chat_message_label(ui: &mut egui::Ui, content: &str) {
     if !content.contains("**") {
         ui.add(egui::Label::new(content).wrap());
@@ -1653,6 +1652,7 @@ fn render_chat_rectangle(
                                         ui.set_width(ui.available_width());
                                         let len = state.chat.messages.len();
                                         let time_col_width = 82.0;
+                                        let palette = vn_ui::theme::palette(ui.ctx());
                                         for (i, msg) in state.chat.messages.iter().enumerate() {
                                             ui.allocate_ui_with_layout(
                                                 egui::vec2(ui.available_width(), 0.0),
@@ -1662,11 +1662,11 @@ fn render_chat_rectangle(
                                                         egui::vec2(time_col_width, 0.0),
                                                         egui::Layout::top_down(egui::Align::Min),
                                                         |ui| {
-                                                            egui::Frame::new()
-                                                                .fill(ui.visuals().widgets.inactive.bg_fill)
+                                                             egui::Frame::new()
+                                                                .fill(palette.surface_3)
                                                                 .stroke(egui::Stroke::new(
-                                                                    0.5_f32,
-                                                                    ui.visuals().widgets.noninteractive.bg_stroke.color,
+                                                                    1.0_f32,
+                                                                    palette.border_2,
                                                                 ))
                                                                 .corner_radius(egui::CornerRadius::same(2))
                                                                 .inner_margin(egui::Margin::symmetric(6, 2))

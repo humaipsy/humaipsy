@@ -1,4 +1,4 @@
-use crate::app_model::{CatppuccinTheme, HumaiPsy};
+use crate::app_model::{HumaiPsy, ThemePreference};
 use humaipsy_core::sync_ext::MutexExt;
 use crate::ui::HumaiPsyUiState;
 use eframe::egui;
@@ -261,37 +261,19 @@ impl HumaiPsy {
             ui.label(egui::RichText::new("Theme").strong().size(16.0));
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("Catppuccin Theme:");
-                egui::ComboBox::from_id_salt("catppuccin_theme_selector")
-                    .selected_text(match self.catppuccin_theme {
-                        CatppuccinTheme::Latte => "Latte",
-                        CatppuccinTheme::Frappe => "Frappe",
-                        CatppuccinTheme::Macchiato => "Macchiato",
-                        CatppuccinTheme::Mocha => "Mocha",
-                    })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Latte,
-                            "Latte",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Frappe,
-                            "Frappe",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Macchiato,
-                            "Macchiato",
-                        );
-                        ui.selectable_value(
-                            &mut self.catppuccin_theme,
-                            CatppuccinTheme::Mocha,
-                            "Mocha",
-                        );
-                    });
+                ui.label("Theme:");
+                ui.selectable_value(&mut self.theme, ThemePreference::Light, "Light");
+                ui.selectable_value(&mut self.theme, ThemePreference::Dark, "Dark");
+                ui.selectable_value(&mut self.theme, ThemePreference::System, "System");
             });
+            ui.label(
+                egui::RichText::new(
+                    "System follows the operating system's light / dark setting. \
+                     The palettes, type and spacing come from the shared vn-ui theme.",
+                )
+                .small()
+                .weak(),
+            );
         });
     }
 }

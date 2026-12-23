@@ -2,8 +2,9 @@
 
 The durable visual system for `docs/`, which [pages.yml](.github/workflows/pages.yml)
 publishes to the project's GitHub Pages site. This document is about the *website*
-only; the desktop application draws its own interface in `humaipsy/src/ui/theme.rs`
-and the two are deliberately not the same system.
+only; the desktop application draws its interface with the vn-core `vn-ui` kit
+(`humaipsy/src/ui/shell.rs`), and the two are deliberately
+not the same system.
 
 ## What the surface is
 
@@ -108,8 +109,9 @@ order.
 
 The product mark is drawn and documented in [`assets/logo/`](assets/logo/) — `BRAND.md` is
 its design record, `humaipsy.svg` its source. One participant in peach, two agents in one
-blue at two values, on a 32-unit grid; the application tile is Catppuccin Macchiato, the
-same tokens `humaipsy/src/ui/theme.rs` paints the interface with.
+blue at two values, on a 32-unit grid; the application tile keeps its Catppuccin
+Macchiato ground. The running desktop interface itself is drawn with vn-core's vn-ui
+palette (see `humaipsy/src/ui/shell.rs`).
 
 It is deliberately *not* this page's visual system, and the page does not use it:
 

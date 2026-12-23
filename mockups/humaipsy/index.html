@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-page="overview">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>HumaiPsy — vn-core interface mockup</title>
+<!--
+  A high-fidelity, self-contained mockup of the HumaiPsy desktop app after the
+  vn-core interface port. It is the design reference for the three README
+  screenshots and the place to try layout changes before translating them into
+  egui. It is a mockup, not a second implementation: the Rust app in
+  humaipsy/src/ui remains the software.
+
+  Pages:   index.html?page=overview|design|settings
+  Theme:   index.html?theme=dark|light (or use the Theme section on Settings)
+  Rail:    index.html?rail=hidden (or click the << / >> chip next to Lock)
+  Capture: add capture=1 to pin the page for a headless screenshot.
+
+  The palette, geometry and type follow vn-core v0.5.9's vn-ui theme. The
+  controls mirror the labels and layout of the existing egui pages.
+-->
+<!-- impeccable-disable low-contrast: value rows and timestamps mirror vn-ui's inactive fill under the theme's text colour -->
+<!-- impeccable-disable overused-font: vn-core's shared design system pins Inter -->
+<!-- impeccable-disable undersized-ui-text: the 10.5px brand tagline is vn-shell's own chrome -->
+<!-- impeccable-disable cramped-padding: the chat toolbar reproduces vn-shell's zero-height inner margin -->
+<style>
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* vn-ui palette: theme.rs Palette::light/dark(Accent::AZURE). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --surface: #111A2B;
+  --surface-2: #0F1826;
+  --surface-3: #16223A;
+  --border: #1E293B;
+  --border-2: #334155;
+  --text: #E6EDF7;
+  --text-2: #C2CEDF;
+  --text-3: #A3B4CA;
+  --text-4: #8B9CB3;
+  --accent: #60A5FA;
+  --accent-2: #93C5FD;
+  --accent-fg: #0B1B33;
+  --accent-bg: #102033;
+  --accent-border: #1E3A5F;
+  --ok: #6EE7A8;
+  --ok-bg: #0E2A1E;
+  --ok-border: #1D5136;
+  --warn: #F5C86B;
+  --warn-bg: #2A2109;
+  --warn-border: #5A431A;
+  --danger: #F79A9A;
+  --danger-bg: #2C1414;
+  --danger-border: #5E2525;
+  --slate: #A9B7C9;
+  --slate-bg: #16223A;
+  --slate-border: #243149;
+  --scroll: #63728A;
+  --scroll-hover: #93A3B8;
+  --button: #102033;
+  --button-text: #C2CEDF;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F7F8FA;
+  --surface: #FFFFFF;
+  --surface-2: #FBFCFF;
+  --surface-3: #F1F5F9;
+  --border: #E2E8F0;
+  --border-2: #CBD5E1;
+  --text: #0F172A;
+  --text-2: #334155;
+  --text-3: #536074;
+  --text-4: #5B6779;
+  --accent: #2563EB;
+  --accent-2: #1D4ED8;
+  --accent-fg: #FFFFFF;
+  --accent-bg: #EFF6FF;
+  --accent-border: #BFDBFE;
+  --ok: #15803D;
+  --ok-bg: #F0FDF4;
+  --ok-border: #BBF7D0;
+  --warn: #B45309;
+  --warn-bg: #FFFBEB;
+  --warn-border: #FDE68A;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --slate: #475569;
+  --slate-bg: #F1F5F9;
+  --slate-border: #E2E8F0;
+  --scroll: #7E8B9E;
+  --scroll-hover: #4A5769;
+  --button: #EFF6FF;
+  --button-text: #334155;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(96, 165, 250, .35); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: default; }
+
+.app { display: flex; flex-direction: column; height: 100vh; min-width: 1180px; }
+
+/* ---- vn-shell top bar --------------------------------------------------- */
+.topbar {
+  flex: 0 0 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  background: var(--surface);
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.brand-tile { width: 32px; height: 32px; border-radius: 5px; display: block; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+.brand-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.brand-tagline { margin-top: 2px; font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1;
+}
+.chip:hover { border-color: var(--accent-border); color: var(--text); }
+
+/* ---- vn-shell rail ------------------------------------------------------ */
+.shell-body { flex: 1; min-height: 0; display: flex; }
+.rail {
+  flex: 0 0 264px;
+  width: 264px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+html[data-rail="hidden"] .rail { display: none; }
+.rail-nav { flex: 1; min-height: 0; padding-top: 2px; overflow: hidden; }
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+}
+.nav-item svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--text-4); }
+.nav-item:hover { background: var(--surface-2); }
+.nav-item.is-active { background: var(--accent-bg); color: var(--accent); }
+.nav-item.is-active svg { color: var(--accent); }
+.nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+.rail-foot {
+  flex: 0 0 64px;
+  height: 64px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+.rail-foot-line { display: flex; align-items: center; gap: 7px; color: var(--text-3); font-size: 12px; }
+.rail-foot-line svg { width: 13px; height: 13px; color: var(--ok); }
+.rail-foot-version { color: var(--text-4); font-size: 12px; }
+
+/* ---- vn-shell content --------------------------------------------------- */
+.content { flex: 1; min-width: 0; min-height: 0; background: var(--bg); overflow: hidden; }
+.page { display: none; height: 100%; min-height: 0; padding: 16px 20px; flex-direction: column; }
+html[data-page="overview"] .page-overview,
+html[data-page="design"] .page-design,
+html[data-page="settings"] .page-settings { display: flex; }
+
+/* egui widgets, drawn with the vn-ui visuals. These are the same values a
+   `ui.button` / `ui.selectable_label` / `TextEdit` gets from Theme::new(). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 2px;
+  background: var(--button);
+  color: var(--button-text);
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  border-color: var(--accent);
+  color: var(--text);
+}
+.btn.small { min-height: 20px; padding: 1px 6px; font-size: 11.5px; }
+.btn.is-on {
+  background: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+.btn:disabled { opacity: .45; }
+.field {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-2);
+  border-radius: 2px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+}
+.field:focus { border-color: var(--accent); }
+.field::placeholder { color: var(--text-3); }
+textarea.field { resize: none; line-height: 1.35; }
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 24px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 12px, calc(100% - 8px) 12px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.hr { flex: 0 0 1px; height: 1px; margin: 8px 0; border: 0; background: var(--border); }
+.hr.tight { margin: 4px 0; }
+.strong-accent { color: var(--accent); font-weight: 600; }
+.weak { color: var(--text-3); font-size: 12.5px; }
+
+/* ---- Overview ----------------------------------------------------------- */
+.overview-modes { flex: 0 0 28px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.segment { display: flex; gap: 4px; }
+.overview-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--border);
+}
+.room-pane {
+  flex: 0 0 200px;
+  width: 200px;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.room-pane .strong-accent { font-size: 16px; line-height: 1.3; }
+.value-row {
+  min-height: 28px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-2);
+  border-radius: 2px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.room-pane .btn { display: flex; width: fit-content; margin-bottom: 4px; }
+.room-row { display: flex; gap: 4px; }
+.room-row .btn { min-width: 0; height: 28px; }
+.room-row .room { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.room-row .room.is-selected {
+  background: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+.room-row .remove { width: 28px; padding: 0; }
+
+.chat-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+}
+.chat-toolbar {
+  flex: 0 0 28px;
+  height: 28px;
+  margin: 4px 4px 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+}
+.chat-toolbar .status { color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toolbar-btns { display: flex; gap: 4px; flex: 0 0 auto; }
+.toolbar-btns .btn.small { min-width: 26px; height: 20px; padding: 0 5px; }
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.msg-row { display: flex; align-items: flex-start; gap: 8px; }
+.ts {
+  flex: 0 0 82px;
+  width: 82px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 2px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.bubble {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+.bubble .sender { margin-bottom: 2px; color: var(--accent); font-size: 11.5px; font-weight: 600; }
+.bubble .message { font-size: 13.5px; line-height: 1.35; }
+.bubble.system .message { color: var(--text); }
+.composer { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 8px 4px 12px; }
+.composer input { flex: 1; min-width: 0; }
+.composer .send { width: 52px; padding: 4px 0; }
+.composer .copy { width: 56px; padding: 4px 0; }
+
+/* ---- Design ------------------------------------------------------------- */
+.page-design .page-heading { font-size: 16px; line-height: 1.3; }
+.design-meta { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.design-columns { display: flex; align-items: flex-start; gap: 8px; }
+.card { border: 1px solid var(--border); padding: 6px; }
+.card.summary { flex: 0 0 200px; width: 200px; min-height: 440px; padding: 8px; }
+.card.form { flex: 0 0 300px; width: 300px; min-height: 440px; padding: 8px; }
+.card.agents {
+  flex: 0 0 360px;
+  width: 360px;
+  height: 440px;
+  padding: 0;
+  position: relative;
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.summary-line { margin-bottom: 7px; }
+.form-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.form-row .label { flex: 0 0 auto; }
+.form-row .num {
+  width: 46px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 2px;
+  background: var(--button);
+  color: var(--button-text);
+  text-align: center;
+  font-size: 13px;
+}
+.form-row .name-input { width: 140px; }
+.form-row .full { flex: 1; min-width: 0; }
+.form-row.stack { align-items: flex-start; flex-direction: column; gap: 4px; }
+.form-rule { height: 1px; margin: 12px 0; background: var(--border); }
+.design-summary-line { color: var(--text-3); font-size: 12px; margin-bottom: 6px; }
+.agents-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 22px 8px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+.agents-scroll::-webkit-scrollbar { width: 12px; }
+.agents-scroll::-webkit-scrollbar-track { background: transparent; }
+.agents-scroll::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border: 3px solid var(--surface);
+  border-radius: 6px;
+}
+.agents-scroll .strong-accent { font-size: 16px; margin-bottom: 4px; }
+.agents-scroll .prompt { width: 100%; height: 104px; margin-top: 4px; margin-bottom: 8px; }
+.agents-scroll .name-field { flex: 1; min-width: 0; }
+.agents-scroll .counter-row { margin-top: 2px; }
+.agents-scroll .counter-select { width: 108px; height: 28px; }
+.agents-scroll .help { margin-top: 4px; line-height: 1.3; }
+
+/* ---- Settings ----------------------------------------------------------- */
+.page-settings .page-heading { font-size: 16px; line-height: 1.3; }
+.settings-block { margin-bottom: 2px; }
+.settings-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.settings-row .label { white-space: nowrap; }
+.settings-input { width: 310px; }
+.settings-model { width: 124px; }
+.settings-check { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; }
+.settings-check input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
+.settings-note { color: var(--text-3); font-size: 12px; margin: 4px 0; }
+.settings-link { color: var(--accent); text-decoration: none; }
+
+/* A captured frame has no pointer focus ring, exactly like the first frame. */
+html.capture *:focus { outline: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-tile" src="assets/humaipsy-logo.png" alt="HumaiPsy">
+      <div class="brand-text">
+        <div class="brand-name">HumaiPsy</div>
+        <div class="brand-tagline">Human–AI interaction experiments</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip" id="rail-toggle" type="button" aria-label="Hide the navigation rail" title="Hide the navigation rail">&lt;&lt;</button>
+      <button class="chip" id="lock" type="button">Lock</button>
+    </div>
+  </header>
+
+  <div class="shell-body">
+    <nav class="rail" aria-label="Pages">
+      <div class="rail-nav">
+        <button class="nav-item is-active" type="button" data-page-target="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" type="button" data-page-target="design">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 5l1.4 1.4L7 3.8M10 5h11M3 12l1.4 1.4L7 10.8M10 12h11M3 19l1.4 1.4L7 17.8M10 19h11"/>
+          </svg>
+          <span>Design</span>
+        </button>
+        <button class="nav-item" type="button" data-page-target="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/>
+            <circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+      <div class="rail-foot">
+        <div class="rail-foot-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+          </svg>
+          <span>Data stays on this computer</span>
+        </div>
+        <div class="rail-foot-version">v0.2.1 · local only, no telemetry</div>
+      </div>
+    </nav>
+
+    <main class="content">
+      <!-- ============================= OVERVIEW ============================= -->
+      <section class="page page-overview" aria-label="Overview">
+        <div class="overview-modes">
+          <span>Chat Input:</span>
+          <div class="segment" role="group" aria-label="Chat input mode">
+            <button class="btn is-on" type="button" data-seg>Enabled</button>
+            <button class="btn" type="button" data-seg>Disabled</button>
+          </div>
+        </div>
+
+        <div class="overview-frame">
+          <aside class="room-pane" aria-label="Room and timer">
+            <div class="strong-accent">Main Timer</div>
+            <div class="value-row">00:00:30</div>
+            <hr class="hr">
+            <div class="strong-accent">Participant ID</div>
+            <div class="value-row">JOHN</div>
+            <hr class="hr">
+            <div class="strong-accent">Room Settings</div>
+            <div style="height:6px"></div>
+            <button class="btn" type="button">New Room</button>
+            <button class="btn" type="button">Clear Room</button>
+            <button class="btn" type="button">Rename Room</button>
+            <hr class="hr">
+            <div class="room-row">
+              <button class="btn room is-selected" type="button">Room 2a36b00f</button>
+              <button class="btn remove" type="button" aria-label="Delete room">x</button>
+            </div>
+            <hr class="hr">
+          </aside>
+
+          <div class="chat-pane" aria-label="Chat transcript">
+            <div class="chat-toolbar">
+              <span class="status">Experiment, Final Question</span>
+              <div class="toolbar-btns">
+                <button class="btn small" type="button" title="Start the experiment">▶</button>
+                <button class="btn small" type="button" title="Pause the timer" disabled>⏸</button>
+                <button class="btn small" type="button" title="Stop the experiment and reset the timer">×</button>
+                <button class="btn small" type="button" title="Move to the next trial">≫</button>
+              </div>
+            </div>
+            <hr class="hr tight">
+            <div class="transcript">
+              <div class="msg-row">
+                <div class="ts">18:43:05</div>
+                <div class="bubble">
+                  <div class="sender">JOHN</div>
+                  <div class="message">I like dishes</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:05</div>
+                <div class="bubble">
+                  <div class="sender">CHARLES</div>
+                  <div class="message">“I like dishes” is a remarkably unhelpful and unsubstantiated response to a discussion about the specific technical or historical merits of ceramics. Are you suggesting that merely owning or preferring functional pottery is sufficient ground for deep discussion? Please provide a more focused area of interest if you wish to continue.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:17</div>
+                <div class="bubble">
+                  <div class="sender">JOHN</div>
+                  <div class="message">Why are you saying unhelpful?</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:21</div>
+                <div class="bubble">
+                  <div class="sender">CHARLES</div>
+                  <div class="message">I am not calling you personally unhelpful; I am commenting on the utility of the input within the defined parameters of an expert discussion. On advanced ceramics, “I like dishes” offers no technical data, historical context, or comparative analysis.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:21</div>
+                <div class="bubble system">
+                  <div class="message">Trial ended: condition 2 (ARGUM), trial 1 reached 30 seconds. Advancing to next trial.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:21</div>
+                <div class="bubble system">
+                  <div class="message">Moved to condition 1 (COOP), trial 1.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:22</div>
+                <div class="bubble">
+                  <div class="sender">KATARINA</div>
+                  <div class="message">To begin our discussion on ceramics and pottery, what specific area of this topic interests you the most right now?</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:43</div>
+                <div class="bubble">
+                  <div class="sender">JOHN</div>
+                  <div class="message">Are you a good agent?</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:47</div>
+                <div class="bubble">
+                  <div class="sender">KATARINA</div>
+                  <div class="message">I am designed to be a supportive and helpful agent, and my goal is to assist you in exploring ceramics and pottery. To help us get started again, could you share what aspect of ceramics — perhaps the history, techniques, or specific types of pottery — is most compelling to you right now?</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:51</div>
+                <div class="bubble system">
+                  <div class="message">Trial ended: condition 1 (COOP), trial 1 reached 30 seconds. Advancing to next trial.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:51</div>
+                <div class="bubble system">
+                  <div class="message">Moved to condition 2 (ARGUM), trial 2.</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:52</div>
+                <div class="bubble">
+                  <div class="message">Are you happy?</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="ts">18:43:52</div>
+                <div class="bubble">
+                  <div class="sender">CHARLES</div>
+                  <div class="message">Happiness is subjective, and “happy” is doing a lot of work in that question. Before we get there, what evidence would convince you either way?</div>
+                </div>
+              </div>
+            </div>
+            <hr class="hr tight">
+            <div class="composer">
+              <input class="field" type="text" placeholder="Answer the final question" aria-label="Message">
+              <button class="btn send" type="button">Send</button>
+              <button class="btn copy" type="button">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== DESIGN ============================== -->
+      <section class="page page-design" aria-label="Design">
+        <div class="strong-accent page-heading">Experimental Design Control Panel</div>
+        <hr class="hr">
+        <div class="design-meta">
+          <div>Selected room ID: 2a36b00f6c1e4e2cb1cb2b2e1a8d4f93</div>
+          <div>Selected room name: Room 2a36b00f</div>
+          <div>Chat input mode: Enabled</div>
+          <div>Messages in view: 13</div>
+        </div>
+        <hr class="hr">
+        <div class="design-columns">
+          <div class="card summary">
+            <div class="summary-line">CSV: metrics\Exp001.csv</div>
+            <div class="summary-line">Groups: 1</div>
+            <div class="summary-line">Conditions: 2</div>
+            <div class="summary-line">Trials: 2</div>
+            <div class="summary-line">Trial (s): 120</div>
+            <div class="summary-line">Topic: Ceramics and Pottery</div>
+            <div class="summary-line">Question: Are you happy?</div>
+          </div>
+
+          <div class="card form">
+            <div class="form-row">
+              <span class="label">Name:</span>
+              <input class="field name-input" type="text" value="Exp001" aria-label="Experiment name">
+            </div>
+            <div class="form-row">
+              <span class="label">Groups:</span>
+              <input class="num" type="text" value="1" aria-label="Groups">
+            </div>
+            <div class="form-row">
+              <span class="label">Conditions:</span>
+              <input class="num" type="text" value="2" aria-label="Conditions">
+            </div>
+            <div class="form-row">
+              <span class="label">Trials per condition:</span>
+              <input class="num" type="text" value="2" aria-label="Trials per condition">
+            </div>
+            <div class="form-row">
+              <span class="label">Seconds:</span>
+              <input class="num" type="text" value="120" aria-label="Seconds">
+            </div>
+            <div class="form-row" style="margin-top:10px">
+              <span class="label">Topic:</span>
+            </div>
+            <div class="form-row">
+              <input class="field full" type="text" value="Ceramics and Pottery" aria-label="Topic">
+            </div>
+            <div class="form-row" style="margin-top:8px">
+              <span class="label">Final Question to Participant</span>
+            </div>
+            <div class="form-row">
+              <input class="field full" type="text" value="Are you happy?" aria-label="Final question to participant">
+            </div>
+            <div class="form-rule"></div>
+            <div class="design-summary-line">groups=1 | conditions=2 | trials=2 | seconds=120</div>
+            <div><button class="btn" type="button">Submit</button></div>
+          </div>
+
+          <div class="card agents">
+            <div class="agents-scroll">
+              <div class="strong-accent">Experimental Design Agents</div>
+              <hr class="hr">
+              <div class="weak">Define the conditions appended to the global agent.</div>
+              <div style="height:6px"></div>
+              <div class="form-row">
+                <span class="label">Condition 1 Name:</span>
+                <input class="field name-field" type="text" value="KATARINA" aria-label="Condition 1 name">
+              </div>
+              <div>Cooperative prompt:</div>
+              <textarea class="field prompt" aria-label="Cooperative prompt">Condition 1: be cooperative with the human participant. Be supportive, collaborative, and help them progress constructively while staying safe and on-topic.</textarea>
+              <div class="form-row">
+                <span class="label">Condition 2 Name:</span>
+                <input class="field name-field" type="text" value="CHARLES" aria-label="Condition 2 name">
+              </div>
+              <div>Argumentative prompt:</div>
+              <textarea class="field prompt" aria-label="Argumentative prompt">Condition 2: be argumentative with the human participant. You must challenge assumptions, present counterpoints, and disagree when appropriate. Do NOT use a supportive or reassuring therapeutic style.</textarea>
+              <div class="form-row counter-row">
+                <span class="label">Counterbalancing:</span>
+                <select class="field counter-select" aria-label="Counterbalancing">
+                  <option>Condition 1</option>
+                  <option>Condition 2</option>
+                  <option>Random</option>
+                </select>
+              </div>
+              <div class="weak help">Counterbalancing option helps with selecting either Condition 1 or Condition 2 as a first trial. The selection is aimed at balancing conditions during between-subjects design. Random option draws a per-participant order with one trial of each condition per block.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== SETTINGS ============================= -->
+      <section class="page page-settings" aria-label="Settings">
+        <div class="strong-accent page-heading">AI Settings</div>
+        <hr class="hr">
+
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="label">Ollama API host / URL:</span>
+            <input class="field settings-input" type="text" value="http://127.0.0.1:11434" aria-label="Ollama API host or URL">
+          </div>
+          <div class="settings-row">
+            <span class="label">Ollama Model:</span>
+            <select class="field settings-model" aria-label="Ollama model">
+              <option>gemma4:e4b</option>
+              <option>llama3.1:8b</option>
+            </select>
+            <button class="btn" type="button">Set</button>
+            <button class="btn" type="button">Refresh</button>
+          </div>
+          <div class="settings-row">
+            <span class="label">Ollama Connection Test:</span>
+            <button class="btn" type="button" title="Fast health check: reads /api/version and /api/tags. It never loads or runs a model.">Ping Ollama</button>
+            <button class="btn" type="button" title="Sends one short chat request to the selected model.">Test inference</button>
+          </div>
+        </div>
+
+        <hr class="hr">
+        <div class="strong-accent page-heading">Experiment Recording</div>
+        <hr class="hr">
+        <label class="settings-check">
+          <input type="checkbox" checked>
+          <span>Enable experiment CSV recording</span>
+        </label>
+        <div class="settings-row" style="margin-top:0">
+          <span class="label">Output folder:</span>
+          <input class="field settings-input" style="width:320px" type="text" value="metrics" aria-label="Output folder">
+        </div>
+        <div class="settings-note">Experiment CSV files are written to this folder (e.g. metrics/Exp001.csv).</div>
+
+        <hr class="hr">
+        <div class="strong-accent page-heading">Web Dashboard</div>
+        <hr class="hr">
+        <div class="settings-row" style="margin-bottom:4px">
+          <span class="label">Live read-only view:</span>
+          <a class="settings-link" href="http://127.0.0.1:8787" onclick="return false">http://127.0.0.1:8787</a>
+        </div>
+        <div class="settings-note">Shows the current chat transcript and experiment status.</div>
+
+        <hr class="hr">
+        <div class="strong-accent page-heading">Theme</div>
+        <hr class="hr">
+        <div class="settings-row" style="margin:8px 0">
+          <span class="label">Theme:</span>
+          <div class="segment" role="group" aria-label="Theme">
+            <button class="btn is-on" type="button" data-theme-option="light">Light</button>
+            <button class="btn" type="button" data-theme-option="dark">Dark</button>
+            <button class="btn" type="button" data-theme-option="system">System</button>
+          </div>
+        </div>
+        <div class="settings-note">System follows the operating system's light / dark setting. The palettes, type and spacing come from the shared vn-ui theme.</div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var params = new URLSearchParams(window.location.search);
+
+  function setPage(page) {
+    if (!document.querySelector('.page-' + page)) { return; }
+    root.dataset.page = page;
+    document.querySelectorAll('[data-page-target]').forEach(function (button) {
+      var selected = button.getAttribute('data-page-target') === page;
+      button.classList.toggle('is-active', selected);
+      if (selected) { button.setAttribute('aria-current', 'page'); }
+      else { button.removeAttribute('aria-current'); }
+    });
+  }
+
+  var themeChoice = params.get('theme') || root.dataset.theme || 'light';
+  var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme(choice) {
+    themeChoice = choice === 'light' || choice === 'dark' || choice === 'system' ? choice : 'light';
+    var applied = themeChoice === 'system'
+      ? (systemDark && systemDark.matches ? 'dark' : 'light')
+      : themeChoice;
+    root.dataset.theme = applied;
+    document.querySelectorAll('[data-theme-option]').forEach(function (button) {
+      button.classList.toggle('is-on', button.getAttribute('data-theme-option') === themeChoice);
+    });
+  }
+
+  function setRail(visible) {
+    root.dataset.rail = visible ? 'shown' : 'hidden';
+    var toggle = document.getElementById('rail-toggle');
+    toggle.textContent = visible ? '<<' : '>>';
+    var label = visible ? 'Hide the navigation rail' : 'Show the navigation rail';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+  }
+
+  setPage(params.get('page') || root.dataset.page || 'overview');
+  applyTheme(themeChoice);
+  setRail(params.get('rail') !== 'hidden');
+  if (params.get('capture') === '1') { root.classList.add('capture'); }
+
+  document.querySelectorAll('[data-page-target]').forEach(function (button) {
+    button.addEventListener('click', function () { setPage(button.getAttribute('data-page-target')); });
+  });
+  document.getElementById('rail-toggle').addEventListener('click', function () {
+    setRail(root.dataset.rail === 'hidden');
+  });
+  document.querySelectorAll('[data-theme-option]').forEach(function (button) {
+    button.addEventListener('click', function () { applyTheme(button.getAttribute('data-theme-option')); });
+  });
+  if (systemDark && systemDark.addEventListener) {
+    systemDark.addEventListener('change', function () {
+      if (themeChoice === 'system') { applyTheme('system'); }
+    });
+  }
+
+  /* The Chat Input Enabled/Disabled selector behaves like the selectable values
+     the app draws in the same row. */
+  document.querySelectorAll('[data-seg]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      button.parentElement.querySelectorAll('[data-seg]').forEach(function (other) {
+        other.classList.toggle('is-on', other === button);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

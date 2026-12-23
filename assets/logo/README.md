@@ -38,9 +38,9 @@ no exceptions.
 | Ink | `#24273A` | The eyes; the application tile's base |
 | Tile | `#363A4F → #24273A` | The application tile, top to bottom |
 
-Peach and the two navies are the Catppuccin Macchiato tokens `humaipsy/src/ui/theme.rs`
-already paints with, so the icon and the window cannot drift apart. The mark and the
-interface are the same colours by construction.
+Peach and the two navies are the mark's Catppuccin Macchiato source colours. The desktop
+window now draws its chrome with vn-core's vn-ui palette (`humaipsy/src/ui/shell.rs`),
+so the mark keeps these as artwork colours.
 
 Peach on the tile is 7.62:1, sapphire 7.63:1, sapphire deep 5.09:1. The detail bars are
 **not text** — they stand for a line of message, not for words — and their 1.71:1 is why
