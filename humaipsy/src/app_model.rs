@@ -124,7 +124,7 @@ impl HumaiPsy {
             conversation_graph_running: Arc::new(AtomicBool::new(false)),
             active_tab: MainPanelTab::Overview,
             chat_mode: GlobalChatMode::Enabled,
-            theme: ThemePreference::Dark,
+            theme: ThemePreference::Light,
         }
     }
 

@@ -1652,6 +1652,7 @@ fn render_chat_rectangle(
                                         ui.set_width(ui.available_width());
                                         let len = state.chat.messages.len();
                                         let time_col_width = 82.0;
+                                        let palette = vn_ui::theme::palette(ui.ctx());
                                         for (i, msg) in state.chat.messages.iter().enumerate() {
                                             ui.allocate_ui_with_layout(
                                                 egui::vec2(ui.available_width(), 0.0),
@@ -1661,11 +1662,11 @@ fn render_chat_rectangle(
                                                         egui::vec2(time_col_width, 0.0),
                                                         egui::Layout::top_down(egui::Align::Min),
                                                         |ui| {
-                                                            egui::Frame::new()
-                                                                .fill(ui.visuals().widgets.inactive.bg_fill)
+                                                             egui::Frame::new()
+                                                                .fill(palette.surface_3)
                                                                 .stroke(egui::Stroke::new(
-                                                                    0.5_f32,
-                                                                    ui.visuals().widgets.noninteractive.bg_stroke.color,
+                                                                    1.0_f32,
+                                                                    palette.border_2,
                                                                 ))
                                                                 .corner_radius(egui::CornerRadius::same(2))
                                                                 .inner_margin(egui::Margin::symmetric(6, 2))

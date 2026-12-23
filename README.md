@@ -75,7 +75,7 @@ cargo clippy --workspace --all-targets -- -D warnings   # the CI gate
 The three screenshots above are rendered from the self-contained HTML mockup in
 [`mockups/humaipsy/`](mockups/humaipsy/). After an interface change, regenerate
 all three with `node scripts/readme-images.mjs` (needs Node 18+ and Chrome/Edge;
-pass `--theme light` for the light palette).
+the default is the light palette; pass `--theme dark` for dark).
 
 
 ## Citation

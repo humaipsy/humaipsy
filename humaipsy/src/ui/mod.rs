@@ -153,6 +153,7 @@ impl eframe::App for HumaiPsyApp {
 		let dark = shell::effective_dark(self.humaipsy.theme, &ctx);
 		if self.last_applied_dark != Some(dark) {
 			vn_ui::theme::apply(&ctx, dark);
+			shell::align_widget_fills(&ctx);
 			self.last_applied_dark = Some(dark);
 		}
 		vn_ui::theme::refresh_window_theme(&ctx);

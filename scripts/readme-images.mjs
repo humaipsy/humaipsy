@@ -28,14 +28,14 @@ const pages = [
 function usage() {
   console.log('Usage: node scripts/readme-images.mjs [--theme dark|light]');
   console.log('');
-  console.log('  --theme dark|light   Palette for the three captures (default: dark).');
+  console.log('  --theme dark|light   Palette for the three captures (default: light).');
   console.log('  --help               Show this message.');
   console.log('');
   console.log('Override the browser with CHROME_PATH=/path/to/chrome.');
 }
 
 function parseTheme(argv) {
-  let theme = 'dark';
+  let theme = 'light';
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--help' || argument === '-h') {

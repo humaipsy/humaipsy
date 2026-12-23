@@ -33,8 +33,8 @@ the same widget fills the egui pages receive from the shared theme.
 From the repository root:
 
 ```sh
-node scripts/readme-images.mjs                # dark captures → assets/img1..3.png
-node scripts/readme-images.mjs --theme light  # light palette instead
+node scripts/readme-images.mjs                # light captures → assets/img1..3.png
+node scripts/readme-images.mjs --theme dark   # dark palette instead
 ```
 
 The script finds Chrome or Edge in its standard location (set `CHROME_PATH` to

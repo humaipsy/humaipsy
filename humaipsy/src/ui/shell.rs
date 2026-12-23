@@ -131,6 +131,33 @@ pub(crate) fn effective_dark(preference: ThemePreference, ctx: &egui::Context) -
     }
 }
 
+/// Align the stock egui widgets' fills with the vn-ui surfaces.
+///
+/// The pages broadly use `ui.button` / `Button::new` and `TextEdit`. vn-ui's
+/// `theme::apply` maps the palette's `bg_fill` (used by frames and the
+/// timestamp rows we set explicitly) but leaves `weak_bg_fill` — which is what
+/// egui paints a button with — at the stock dark/light greys. Set those to the
+/// palette's own accent tint, so every button in the app (the rail chips,
+/// room buttons, chat transport controls, settings actions, modals) reads as
+/// part of the vn-ui theme instead of a grey control from another design.
+pub(crate) fn align_widget_fills(ctx: &egui::Context) {
+    let palette = theme::palette(ctx);
+    ctx.all_styles_mut(|style| {
+        let widgets = &mut style.visuals.widgets;
+        widgets.inactive.weak_bg_fill = palette.accent_bg;
+        widgets.hovered.weak_bg_fill = palette.accent.gamma_multiply(0.35);
+        widgets.active.weak_bg_fill = palette.accent.gamma_multiply(0.5);
+        widgets.open.weak_bg_fill = palette.surface_3;
+        widgets.inactive.bg_fill = palette.accent_bg;
+        widgets.hovered.bg_fill = palette.accent.gamma_multiply(0.35);
+        widgets.active.bg_fill = palette.accent.gamma_multiply(0.5);
+        widgets.open.bg_fill = palette.surface_2;
+        widgets.inactive.bg_stroke = egui::Stroke::new(1.0, palette.accent_border);
+        widgets.hovered.bg_stroke = egui::Stroke::new(1.0, palette.accent);
+        widgets.active.bg_stroke = egui::Stroke::new(1.0, palette.accent);
+    });
+}
+
 /// `Ctrl/Cmd+1..3` selects the same pages the rail shows, as vn-shell did.
 pub(crate) fn keyboard_page(ctx: &egui::Context) -> Option<Page> {
     let index = ctx.input(|input| {
