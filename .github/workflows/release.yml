@@ -68,7 +68,10 @@ jobs:
             arch: x86_64
             ext: tar.gz
             rustflags: ''
-          - os: macos-latest
+          # Standard macOS Intel runner; it cross-compiles the aarch64 binary.
+          # `macos-latest` is Apple Silicon and its hosted-runner pool has been
+          # capacity-constrained, whereas `macos-15-intel` is reliably assigned.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             os_name: macos
             arch: aarch64

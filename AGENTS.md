@@ -116,9 +116,15 @@ computed from what was actually uploaded, and only then flips the draft public �
 half-finished release can never be installed. Each archive is
 `humaipsy-<version>-<os>-<arch>.<ext>` (`<version>` is the tag with its leading `v`
 stripped, e.g. `v0.1.6` → `humaipsy-0.1.6-windows-x86_64.zip`). The macOS build runs on
-GitHub's `macos-latest` runner, which is Apple Silicon (arm64) — there is currently no
-Intel/x86_64 macOS build; add a matrix row (or a `lipo`-merged universal binary) if
-that's ever needed. The Linux row pins `ubuntu-22.04` deliberately: the glibc an archive
+GitHub's standard `macos-15-intel` runner and cross-compiles the
+`aarch64-apple-darwin` target, so the archive is still Apple Silicon (arm64). There is
+currently no Intel/x86_64 macOS build; add a matrix row (or a `lipo`-merged universal
+binary) if that's ever needed. The Intel runner is deliberate: the arm64
+`macos-latest` pool has been capacity-constrained, while `macos-15-intel` is a
+standard runner (free for public repositories) and is reliably assigned. The CI matrix
+uses the same runner and adds a `cargo check --target aarch64-apple-darwin` step to
+keep compile coverage of the release target. The Linux row pins `ubuntu-22.04`
+deliberately: the glibc an archive
 links against is the oldest machine that can run it.
 
 There is no separate staging step and no `dist/` folder to assemble. Everything the app

@@ -15,10 +15,15 @@ on:
 
 jobs:
   test:
+    # The macOS leg uses the standard Intel image (`macos-15-intel`). The
+    # arm64 `macos-latest` pool is capacity-constrained (jobs queue and are
+    # cancelled without a runner), while the Intel image is a standard runner
+    # and free for public repositories. An extra step below still
+    # cross-checks the aarch64 macOS target that release.yml ships.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-22.04, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     defaults:
@@ -55,6 +60,12 @@ jobs:
 
       - name: Install Rust toolchain
         run: rustup show
+
+      - name: Check macOS arm64 (cross-check)
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo check --workspace --all-targets --target aarch64-apple-darwin
 
       # --workspace is required: apps/humaipsy, crates/humaipsy-core, and
       # crates/humaipsy-web are three separate workspace members, and a plain
