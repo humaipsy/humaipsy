@@ -71,18 +71,19 @@ edge to find at 16 px.
 
 | Token | Value | Role | Where it comes from |
 | --- | --- | --- | --- |
-| Peach | `#F5A97F` | the human: head, shoulders, bubble | Catppuccin Macchiato `peach` — the exact value `humaipsy/src/ui/theme.rs` paints with |
+| Peach | `#F5A97F` | the human: head, shoulders, bubble | Catppuccin Macchiato `peach` — the mark's source colour |
 | Sapphire | `#7DC4E4` | the first agent: face, antenna, bubble | Catppuccin Macchiato `sapphire` |
 | Sapphire deep | `#5E9FC7` | the second agent: the same shapes | sapphire, deepened — this mark's own value |
 | Parchment | `#F4F1EA` | the detail bars | this mark's own value |
 | Ink | `#24273A` | eyes, tile | Macchiato `base` |
 | Tile | `#363A4F → #24273A` | the application tile | Macchiato `surface0 → base` |
 
-Peach and the two tile navies are not colours invented for a picture: they are the values
-`theme::MACCHIATO` already paints the interface with, so the icon and the window cannot
-drift apart. Sapphire is the published Macchiato token of that name; `theme.rs`'s palette
-struct does not carry it today, so it exists in the mark only. Sapphire deep and parchment
-are the two values the mark adds, and they are the only two it may add.
+Peach and the two tile navies are not colours invented for a picture: they come from the
+mark's Catppuccin Macchiato palette record. The desktop window now draws its chrome with
+vn-core's vn-ui palette (`humaipsy/src/ui/shell.rs`), so the mark keeps this palette as
+artwork rather than as a claim about the window chrome. Sapphire is the published
+Macchiato token of that name; Sapphire deep and parchment are the two values the mark
+adds, and they are the only two it may add.
 
 One colour per meaning. Peach never appears on an agent, a blue never appears on the human,
 and there is no third hue anywhere in the family.
